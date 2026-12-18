@@ -97,7 +97,7 @@ async function loadDashboard(user) {
     .single();
 
   if(profileError) {
-    questionsDiv.textContent = "Unable to load your profile. Please contact your teacher.";
+   questionsDiv.textContent = "Profile error: " + profileError.message;
     return;
   }
 
