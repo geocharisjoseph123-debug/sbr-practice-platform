@@ -5,13 +5,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SBR Practice Academy</title>
-
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
-* {
-  box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
   margin: 0;
@@ -26,15 +23,8 @@ header {
   padding: 22px 7%;
 }
 
-header h1 {
-  margin: 0;
-  font-size: 25px;
-}
-
-header p {
-  margin: 6px 0 0;
-  color: #cbd5e1;
-}
+header h1 { margin: 0; font-size: 25px; }
+header p { margin: 6px 0 0; color: #cbd5e1; }
 
 main {
   max-width: 850px;
@@ -50,9 +40,7 @@ main {
   margin-bottom: 20px;
 }
 
-h2 {
-  color: #142b4a;
-}
+h2 { color: #142b4a; }
 
 input, textarea {
   width: 100%;
@@ -83,18 +71,9 @@ button {
   font-size: 15px;
 }
 
-button:hover {
-  background: #173f79;
-}
-
-button:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-button.secondary {
-  background: #64748b;
-}
+button:hover { background: #173f79; }
+button:disabled { opacity: 0.6; cursor: not-allowed; }
+button.secondary { background: #64748b; }
 
 .question {
   border: 1px solid #e2e8f0;
@@ -103,22 +82,26 @@ button.secondary {
   margin: 15px 0;
 }
 
-.muted {
-  color: #64748b;
-  font-size: 14px;
+.muted { color: #64748b; font-size: 14px; }
+.hidden { display: none; }
+.success { color: #16803c !important; }
+.error { color: #b42318 !important; }
+
+.feedback {
+  background: #f1f5f9;
+  padding: 18px;
+  border-radius: 8px;
+  margin-top: 18px;
 }
 
-.hidden {
-  display: none;
-}
+.feedback h3 { color: #142b4a; }
+.feedback ul { padding-left: 22px; }
+.feedback li { margin-bottom: 8px; }
 
-#message {
-  margin-top: 12px;
-  color: #b42318;
-}
-
-.success {
-  color: #16803c !important;
+.score {
+  font-size: 25px;
+  font-weight: bold;
+  color: #2356a0;
 }
 
 footer {
@@ -138,15 +121,9 @@ footer {
 
 <main>
 
-<!-- LOGIN -->
-
 <section id="loginPanel" class="panel">
-
   <h2>Student / Teacher Login</h2>
-
-  <p class="muted">
-    Sign in using the email and password provided by your teacher.
-  </p>
+  <p class="muted">Sign in using the email and password provided by your teacher.</p>
 
   <label>Email address</label>
   <input id="email" type="email" placeholder="Enter your email">
@@ -155,33 +132,18 @@ footer {
   <input id="password" type="password" placeholder="Enter your password">
 
   <button id="loginButton">Login</button>
-
   <p id="message"></p>
-
 </section>
-
-
-<!-- DASHBOARD -->
 
 <section id="dashboard" class="hidden">
 
-  <!-- WELCOME -->
-
   <div class="panel">
-
     <h2 id="welcome">Welcome</h2>
-
     <p class="muted">Your SBR practice dashboard</p>
-
     <button id="logoutButton" class="secondary">Logout</button>
-
   </div>
 
-
-  <!-- TEACHER DASHBOARD -->
-
   <div id="teacherPanel" class="panel hidden">
-
     <h2>Add a New SBR Question</h2>
 
     <label>Question title</label>
@@ -213,40 +175,24 @@ footer {
     </label>
 
     <br><br>
-
     <button id="saveQuestionButton">Save Question</button>
-
     <p id="teacherMessage" class="muted"></p>
 
     <hr>
-
     <h2>Manage Questions</h2>
-
     <div id="teacherQuestions">Loading questions...</div>
-
   </div>
 
-
-  <!-- STUDENT DASHBOARD -->
-
   <div id="studentQuestionsPanel" class="panel">
-
     <h2>Available Questions</h2>
-
-    <p class="muted">
-      Select a question and submit your answer.
-    </p>
-
+    <p class="muted">Select a question and submit your answer.</p>
     <div id="questions">Loading questions...</div>
-
   </div>
 
 </section>
-
 </main>
 
 <footer>ACCA SBR Practice Academy</footer>
-
 
 <script>
 
@@ -254,13 +200,13 @@ footer {
 
 const SUPABASE_URL = "https://rlofbpgnwktmjtounljz.supabase.co";
 
-const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_0-v_fYW4YcaeCstxLnTKGA_zwC9HZnx";
+const SUPABASE_PUBLISHABLE_KEY =
+"sb_publishable_0-v_fYW4YcaeCstxLnTKGA_zwC9HZnx";
 
 const db = window.supabase.createClient(
   SUPABASE_URL,
   SUPABASE_PUBLISHABLE_KEY
 );
-
 
 // PAGE ELEMENTS
 
@@ -269,7 +215,6 @@ const dashboard = document.getElementById("dashboard");
 const message = document.getElementById("message");
 const questionsDiv = document.getElementById("questions");
 
-
 // MESSAGE FUNCTION
 
 function showMessage(text, success = false) {
@@ -277,6 +222,59 @@ function showMessage(text, success = false) {
   message.className = success ? "success" : "";
 }
 
+// DISPLAY FEEDBACK
+
+function displayFeedback(container, feedback) {
+
+  const box = document.createElement("div");
+  box.className = "feedback";
+
+  const heading = document.createElement("h3");
+  heading.textContent = "AI Marking Report";
+  box.appendChild(heading);
+
+  const score = document.createElement("p");
+  score.className = "score";
+  score.textContent =
+    feedback.score + " / " + feedback.max_score;
+
+  box.appendChild(score);
+
+  function addSection(title, items) {
+
+    const sectionTitle = document.createElement("h3");
+    sectionTitle.textContent = title;
+    box.appendChild(sectionTitle);
+
+    const list = document.createElement("ul");
+
+    if (Array.isArray(items) && items.length > 0) {
+      items.forEach(item => {
+        const li = document.createElement("li");
+        li.textContent = String(item);
+        list.appendChild(li);
+      });
+    } else {
+      const li = document.createElement("li");
+      li.textContent = "No points provided.";
+      list.appendChild(li);
+    }
+
+    box.appendChild(list);
+  }
+
+  addSection("Strengths", feedback.strengths);
+  addSection("Missing Points", feedback.missing_points);
+  addSection("Improvement Advice", feedback.improvement_advice);
+
+  const note = document.createElement("p");
+  note.className = "muted";
+  note.textContent =
+    "AI-generated feedback is provisional and should be reviewed by your teacher.";
+
+  box.appendChild(note);
+  container.appendChild(box);
+}
 
 // LOAD DASHBOARD
 
@@ -292,7 +290,7 @@ async function loadDashboard(user) {
     .single();
 
   if (profileError) {
-    questionsDiv.textContent =
+    document.getElementById("welcome").textContent =
       "Profile error: " + profileError.message;
     return;
   }
@@ -309,7 +307,6 @@ async function loadDashboard(user) {
       .classList.add("hidden");
 
     await loadTeacherQuestions();
-
     return;
   }
 
@@ -320,16 +317,13 @@ async function loadDashboard(user) {
     .classList.remove("hidden");
 
   await loadQuestions();
-
 }
-
 
 // TEACHER: LOAD QUESTIONS
 
 async function loadTeacherQuestions() {
 
   const list = document.getElementById("teacherQuestions");
-
   list.textContent = "Loading questions...";
 
   const { data, error } = await db
@@ -338,8 +332,7 @@ async function loadTeacherQuestions() {
     .order("created_at", { ascending: false });
 
   if (error) {
-    list.textContent =
-      "Unable to load questions: " + error.message;
+    list.textContent = "Unable to load questions: " + error.message;
     return;
   }
 
@@ -360,16 +353,12 @@ async function loadTeacherQuestions() {
 
     const details = document.createElement("p");
     details.className = "muted";
-
     details.textContent =
       q.topic + " | " + q.marks + " marks | " +
       (q.is_published ? "Published" : "Draft");
 
     const toggle = document.createElement("button");
-
-    toggle.textContent =
-      q.is_published ? "Unpublish" : "Publish";
-
+    toggle.textContent = q.is_published ? "Unpublish" : "Publish";
     toggle.className = "secondary";
 
     toggle.addEventListener("click", async () => {
@@ -386,185 +375,96 @@ async function loadTeacherQuestions() {
       }
 
       await loadTeacherQuestions();
-
     });
 
     card.append(title, details, toggle);
-
     list.appendChild(card);
-
   });
-
 }
-
 
 // TEACHER: SAVE QUESTION
 
 document.getElementById("saveQuestionButton")
-  .addEventListener("click", async () => {
+.addEventListener("click", async () => {
 
-    const msg = document.getElementById("teacherMessage");
+  const msg = document.getElementById("teacherMessage");
+  const button = document.getElementById("saveQuestionButton");
 
-    const button = document.getElementById("saveQuestionButton");
+  const title = document.getElementById("qTitle").value.trim();
+  const topic = document.getElementById("qTopic").value.trim();
+  const marks = Number(document.getElementById("qMarks").value);
+  const time = Number(document.getElementById("qTime").value) || null;
+  const questionText = document.getElementById("qText").value.trim();
+  const model = document.getElementById("qModel").value.trim();
+  const guide = document.getElementById("qGuide").value.trim();
+  const publish = document.getElementById("qPublish").checked;
 
-    const title = document.getElementById("qTitle").value.trim();
+  if (!title || !topic || !marks || marks < 1 ||
+      !questionText || !model || !guide) {
+    msg.textContent = "Please complete all required fields.";
+    return;
+  }
 
-    const topic = document.getElementById("qTopic").value.trim();
+  button.disabled = true;
+  msg.textContent = "Saving question...";
 
-    const marks = Number(document.getElementById("qMarks").value);
-
-    const time = Number(document.getElementById("qTime").value) || null;
-
-    const questionText = document.getElementById("qText").value.trim();
-
-    const model = document.getElementById("qModel").value.trim();
-
-    const guide = document.getElementById("qGuide").value.trim();
-
-    const publish = document.getElementById("qPublish").checked;
-
-
-    if (
-      !title ||
-      !topic ||
-      !marks ||
-      marks < 1 ||
-      !questionText ||
-      !model ||
-      !guide
-    ) {
-
-      msg.textContent = "Please complete all required fields.";
-
-      return;
-
-    }
-
-
-    button.disabled = true;
-
-    msg.textContent = "Saving question...";
-
+  try {
 
     const { data: { user }, error: userError } =
       await db.auth.getUser();
 
-
     if (userError || !user) {
-
-      msg.textContent =
-        "Session expired. Please log in again.";
-
-      button.disabled = false;
-
-      return;
-
+      throw new Error("Session expired. Please log in again.");
     }
-
-
-    // SAVE QUESTION
 
     const { data: question, error: questionError } = await db
-
       .from("questions")
-
       .insert({
-
-        title: title,
-
-        topic: topic,
-
-        marks: marks,
-
+        title,
+        topic,
+        marks,
         time_limit_minutes: time,
-
         question_text: questionText,
-
         is_published: publish,
-
         created_by: user.id
-
       })
-
       .select("id")
-
       .single();
 
-
-    if (questionError) {
-
-      msg.textContent =
-        "Question save failed: " + questionError.message;
-
-      button.disabled = false;
-
-      return;
-
-    }
-
-
-    // SAVE MODEL ANSWER AND MARKING GUIDE
+    if (questionError) throw questionError;
 
     const { error: solutionError } = await db
-
       .from("question_solutions")
-
       .insert({
-
         question_id: question.id,
-
         model_answer: model,
-
         marking_guide: guide
-
       });
 
-
     if (solutionError) {
-
-      await db
-        .from("questions")
-        .delete()
-        .eq("id", question.id);
-
-      msg.textContent =
-        "Solution save failed: " + solutionError.message;
-
-      button.disabled = false;
-
-      return;
-
+      await db.from("questions").delete().eq("id", question.id);
+      throw solutionError;
     }
 
-
-    // SUCCESS
-
-    msg.textContent =
-      "Question and solution saved successfully.";
+    msg.textContent = "Question and solution saved successfully.";
 
     [
-      "qTitle",
-      "qTopic",
-      "qMarks",
-      "qTime",
-      "qText",
-      "qModel",
-      "qGuide"
+      "qTitle", "qTopic", "qMarks", "qTime",
+      "qText", "qModel", "qGuide"
     ].forEach(id => {
-
       document.getElementById(id).value = "";
-
     });
-
 
     document.getElementById("qPublish").checked = false;
 
-    button.disabled = false;
-
     await loadTeacherQuestions();
 
-  });
-
+  } catch (error) {
+    msg.textContent = "Error: " + error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
 
 // STUDENT: LOAD PUBLISHED QUESTIONS
 
@@ -573,190 +473,168 @@ async function loadQuestions() {
   questionsDiv.textContent = "Loading questions...";
 
   const { data, error } = await db
-
     .from("questions")
-
     .select("id, title, topic, question_text, marks, time_limit_minutes")
-
     .eq("is_published", true)
-
     .order("created_at", { ascending: false });
 
-
   if (error) {
-
     questionsDiv.textContent =
       "Unable to load questions: " + error.message;
-
     return;
-
   }
-
 
   questionsDiv.replaceChildren();
 
-
   if (!data || data.length === 0) {
-
-    questionsDiv.textContent =
-      "No questions have been published yet.";
-
+    questionsDiv.textContent = "No questions have been published yet.";
     return;
-
   }
-
 
   data.forEach(q => {
 
     const card = document.createElement("div");
-
     card.className = "question";
 
-
     const title = document.createElement("h3");
-
     title.textContent = q.title;
 
-
     const details = document.createElement("p");
-
     details.className = "muted";
-
     details.textContent =
-      q.topic + " | " + q.marks +
-      " marks | " +
-      (q.time_limit_minutes || "Not set") +
-      " minutes";
-
+      q.topic + " | " + q.marks + " marks | " +
+      (q.time_limit_minutes || "Not set") + " minutes";
 
     const questionText = document.createElement("p");
-
     questionText.style.whiteSpace = "pre-wrap";
-
     questionText.textContent = q.question_text;
 
-
     const answer = document.createElement("textarea");
-
     answer.placeholder = "Write your answer here...";
 
-
     const submit = document.createElement("button");
-
     submit.textContent = "Submit Answer";
 
-
     const status = document.createElement("p");
-
     status.className = "muted";
-
 
     submit.addEventListener("click", async () => {
 
       if (!answer.value.trim()) {
-
-        status.textContent =
-          "Please write your answer first.";
-
+        status.textContent = "Please write your answer first.";
         return;
-
       }
-
 
       submit.disabled = true;
+      status.className = "muted";
+      status.textContent = "Saving your answer...";
 
-      status.textContent = "Submitting...";
+      try {
 
+        const { data: { user }, error: userError } =
+          await db.auth.getUser();
 
-      const { data: { user }, error: userError } =
-        await db.auth.getUser();
+        if (userError || !user) {
+          throw new Error("Your session has expired. Please log in again.");
+        }
 
+        // CHECK PREVIOUS ATTEMPTS
 
-      if (userError || !user) {
+        const { data: previous, error: previousError } = await db
+          .from("submissions")
+          .select("attempt_number")
+          .eq("question_id", q.id)
+          .eq("student_id", user.id)
+          .order("attempt_number", { ascending: false })
+          .limit(1);
+
+        if (previousError) throw previousError;
+
+        const nextAttempt = previous && previous.length
+          ? previous[0].attempt_number + 1
+          : 1;
+
+        // SAVE ANSWER AND GET SUBMISSION ID
+
+        const { data: submission, error: submissionError } = await db
+          .from("submissions")
+          .insert({
+            question_id: q.id,
+            student_id: user.id,
+            attempt_number: nextAttempt,
+            answer_text: answer.value.trim()
+          })
+          .select("id")
+          .single();
+
+        if (submissionError) throw submissionError;
+
+        answer.value = "";
 
         status.textContent =
-          "Your session has expired. Please log in again.";
+          "Answer saved. Attempt " + nextAttempt +
+          " recorded. AI marking is starting...";
+
+        // CALL SUPABASE EDGE FUNCTION
+
+        const { data: markingData, error: markingError } =
+          await db.functions.invoke("sbr-marking", {
+            body: {
+              submission_id: submission.id
+            }
+          });
+
+        if (markingError) {
+
+          let detail = markingError.message;
+
+          // Try to read the detailed response from the function
+
+          try {
+            if (markingError.context &&
+                typeof markingError.context.json === "function") {
+              const errorBody = await markingError.context.json();
+              if (errorBody.error) detail = errorBody.error;
+            }
+          } catch (_) {
+            // Keep the original error message.
+          }
+
+          status.className = "error";
+          status.textContent =
+            "Your answer was saved, but AI marking failed: " + detail;
+
+          return;
+        }
+
+        if (!markingData || !markingData.feedback) {
+          status.className = "error";
+          status.textContent =
+            "Your answer was saved, but no marking report was returned.";
+          return;
+        }
+
+        // DISPLAY MARKS AND FEEDBACK
+
+        status.className = "success";
+        status.textContent =
+          "AI marking completed for Attempt " + nextAttempt + ".";
+
+        displayFeedback(card, markingData.feedback);
+
+      } catch (error) {
+
+        status.className = "error";
+        status.textContent =
+          "Error: " + (error.message || "Something went wrong.");
+
+      } finally {
 
         submit.disabled = false;
 
-        return;
-
       }
-
-
-      const { data: previous, error: previousError } = await db
-
-        .from("submissions")
-
-        .select("attempt_number")
-
-        .eq("question_id", q.id)
-
-        .eq("student_id", user.id)
-
-        .order("attempt_number", { ascending: false })
-
-        .limit(1);
-
-
-      if (previousError) {
-
-        status.textContent =
-          "Could not check previous attempts.";
-
-        submit.disabled = false;
-
-        return;
-
-      }
-
-
-      const nextAttempt = previous.length
-
-        ? previous[0].attempt_number + 1
-
-        : 1;
-
-
-      const { error } = await db
-
-        .from("submissions")
-
-        .insert({
-
-          question_id: q.id,
-
-          student_id: user.id,
-
-          attempt_number: nextAttempt,
-
-          answer_text: answer.value.trim()
-
-        });
-
-
-      if (error) {
-
-        status.textContent =
-          "Submission failed: " + error.message;
-
-        submit.disabled = false;
-
-        return;
-
-      }
-
-
-      status.textContent =
-        "Answer submitted successfully. Attempt " +
-        nextAttempt + " recorded.";
-
-      answer.value = "";
-
-      submit.disabled = false;
 
     });
-
 
     card.append(
       title,
@@ -770,85 +648,63 @@ async function loadQuestions() {
     questionsDiv.appendChild(card);
 
   });
-
 }
-
 
 // LOGIN
 
 document.getElementById("loginButton")
-  .addEventListener("click", async () => {
+.addEventListener("click", async () => {
 
-    const email =
-      document.getElementById("email").value.trim();
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+  const button = document.getElementById("loginButton");
 
-    const password =
-      document.getElementById("password").value;
+  if (!email || !password) {
+    showMessage("Please enter your email and password.");
+    return;
+  }
 
+  button.disabled = true;
+  showMessage("Signing in...");
 
-    if (!email || !password) {
-
-      showMessage("Please enter your email and password.");
-
-      return;
-
-    }
-
-
-    const button = document.getElementById("loginButton");
-
-    button.disabled = true;
-
-    showMessage("Signing in...");
-
+  try {
 
     const { data, error } = await db.auth.signInWithPassword({
-
       email,
-
       password
-
     });
 
+    if (error) throw error;
+
+    showMessage("");
+    await loadDashboard(data.user);
+
+  } catch (error) {
+
+    showMessage("Login failed: " + error.message);
+
+  } finally {
 
     button.disabled = false;
 
-
-    if (error) {
-
-      showMessage(
-        "Login failed. Check your details or contact your teacher."
-      );
-
-      return;
-
-    }
-
-
-    showMessage("");
-
-    await loadDashboard(data.user);
-
-  });
-
+  }
+});
 
 // LOGOUT
 
 document.getElementById("logoutButton")
-  .addEventListener("click", async () => {
+.addEventListener("click", async () => {
 
-    await db.auth.signOut();
+  await db.auth.signOut();
 
-    dashboard.classList.add("hidden");
+  dashboard.classList.add("hidden");
+  loginPanel.classList.remove("hidden");
 
-    loginPanel.classList.remove("hidden");
+  document.getElementById("password").value = "";
 
-    document.getElementById("password").value = "";
+  showMessage("You have logged out.", true);
 
-    showMessage("You have logged out.", true);
-
-  });
-
+});
 
 // CHECK EXISTING SESSION
 
@@ -857,9 +713,7 @@ async function checkExistingSession() {
   const { data: { session } } = await db.auth.getSession();
 
   if (session) {
-
     await loadDashboard(session.user);
-
   }
 
 }
