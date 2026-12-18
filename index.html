@@ -5,70 +5,255 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SBR Practice Academy</title>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#f3f5f9;color:#172033;font-family:Arial,sans-serif}
-header{background:#142b4a;color:white;padding:22px 7%}
-header h1{margin:0;font-size:25px}
-header p{margin:6px 0 0;color:#cbd5e1}
-main{max-width:850px;margin:40px auto;padding:20px}
-.panel{background:white;padding:28px;border-radius:12px;box-shadow:0 4px 18px #0000000c;margin-bottom:20px}
-h2{color:#142b4a}
-input,textarea{width:100%;padding:12px;margin:8px 0 16px;border:1px solid #cbd5e1;border-radius:6px;font:inherit}
-textarea{min-height:180px;resize:vertical}
-button{background:#2356a0;color:white;border:0;padding:12px 20px;border-radius:6px;cursor:pointer;font-size:15px}
-button:hover{background:#173f79}
-button.secondary{background:#64748b}
-.question{border:1px solid #e2e8f0;padding:20px;border-radius:9px;margin:15px 0}
-.muted{color:#64748b;font-size:14px}
-.hidden{display:none}
-#message{margin-top:12px;color:#b42318}
-.success{color:#16803c!important}
-footer{text-align:center;color:#64748b;padding:25px}
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #f3f5f9;
+  color: #172033;
+  font-family: Arial, sans-serif;
+}
+
+header {
+  background: #142b4a;
+  color: white;
+  padding: 22px 7%;
+}
+
+header h1 {
+  margin: 0;
+  font-size: 25px;
+}
+
+header p {
+  margin: 6px 0 0;
+  color: #cbd5e1;
+}
+
+main {
+  max-width: 850px;
+  margin: 40px auto;
+  padding: 20px;
+}
+
+.panel {
+  background: white;
+  padding: 28px;
+  border-radius: 12px;
+  box-shadow: 0 4px 18px #0000000c;
+  margin-bottom: 20px;
+}
+
+h2 {
+  color: #142b4a;
+}
+
+input, textarea {
+  width: 100%;
+  padding: 12px;
+  margin: 8px 0 16px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font: inherit;
+}
+
+textarea {
+  min-height: 180px;
+  resize: vertical;
+}
+
+input[type="checkbox"] {
+  width: auto;
+  margin: 8px;
+}
+
+button {
+  background: #2356a0;
+  color: white;
+  border: 0;
+  padding: 12px 20px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 15px;
+}
+
+button:hover {
+  background: #173f79;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+button.secondary {
+  background: #64748b;
+}
+
+.question {
+  border: 1px solid #e2e8f0;
+  padding: 20px;
+  border-radius: 9px;
+  margin: 15px 0;
+}
+
+.muted {
+  color: #64748b;
+  font-size: 14px;
+}
+
+.hidden {
+  display: none;
+}
+
+#message {
+  margin-top: 12px;
+  color: #b42318;
+}
+
+.success {
+  color: #16803c !important;
+}
+
+footer {
+  text-align: center;
+  color: #64748b;
+  padding: 25px;
+}
 </style>
 </head>
+
 <body>
 
 <header>
-<h1>SBR Practice Academy</h1>
-<p>Practise. Improve. Achieve.</p>
+  <h1>SBR Practice Academy</h1>
+  <p>Practise. Improve. Achieve.</p>
 </header>
 
 <main>
+
+<!-- LOGIN -->
+
 <section id="loginPanel" class="panel">
-<h2>Student Login</h2>
-<p class="muted">Sign in using the email and password provided by your teacher.</p>
 
-<label>Email address</label>
-<input id="email" type="email" placeholder="Enter your email">
+  <h2>Student / Teacher Login</h2>
 
-<label>Password</label>
-<input id="password" type="password" placeholder="Enter your password">
+  <p class="muted">
+    Sign in using the email and password provided by your teacher.
+  </p>
 
-<button id="loginButton">Login</button>
-<p id="message"></p>
+  <label>Email address</label>
+  <input id="email" type="email" placeholder="Enter your email">
+
+  <label>Password</label>
+  <input id="password" type="password" placeholder="Enter your password">
+
+  <button id="loginButton">Login</button>
+
+  <p id="message"></p>
+
 </section>
+
+
+<!-- DASHBOARD -->
 
 <section id="dashboard" class="hidden">
-<div class="panel">
-<h2 id="welcome">Welcome</h2>
-<p class="muted">Your SBR practice dashboard</p>
-<button id="logoutButton" class="secondary">Logout</button>
-</div>
 
-<div class="panel">
-<h2>Available Questions</h2>
-<p class="muted">Select a question and submit your answer.</p>
-<div id="questions">Loading questions...</div>
-</div>
+  <!-- WELCOME -->
+
+  <div class="panel">
+
+    <h2 id="welcome">Welcome</h2>
+
+    <p class="muted">Your SBR practice dashboard</p>
+
+    <button id="logoutButton" class="secondary">Logout</button>
+
+  </div>
+
+
+  <!-- TEACHER DASHBOARD -->
+
+  <div id="teacherPanel" class="panel hidden">
+
+    <h2>Add a New SBR Question</h2>
+
+    <label>Question title</label>
+    <input id="qTitle" placeholder="Example: Chuckle Co – Group Accounts">
+
+    <label>Topic</label>
+    <input id="qTopic" placeholder="Example: Business combinations">
+
+    <label>Maximum marks</label>
+    <input id="qMarks" type="number" min="1" placeholder="Example: 25">
+
+    <label>Time limit (minutes)</label>
+    <input id="qTime" type="number" min="1" placeholder="Example: 45">
+
+    <label>Question text</label>
+    <textarea id="qText" placeholder="Paste the complete ACCA question here..."></textarea>
+
+    <h3>Answer and Marking Guide</h3>
+
+    <label>Model answer</label>
+    <textarea id="qModel" placeholder="Enter the model answer..."></textarea>
+
+    <label>Marking guide</label>
+    <textarea id="qGuide" placeholder="Enter the marking points and allocation..."></textarea>
+
+    <label>
+      <input id="qPublish" type="checkbox">
+      Publish this question immediately
+    </label>
+
+    <br><br>
+
+    <button id="saveQuestionButton">Save Question</button>
+
+    <p id="teacherMessage" class="muted"></p>
+
+    <hr>
+
+    <h2>Manage Questions</h2>
+
+    <div id="teacherQuestions">Loading questions...</div>
+
+  </div>
+
+
+  <!-- STUDENT DASHBOARD -->
+
+  <div id="studentQuestionsPanel" class="panel">
+
+    <h2>Available Questions</h2>
+
+    <p class="muted">
+      Select a question and submit your answer.
+    </p>
+
+    <div id="questions">Loading questions...</div>
+
+  </div>
+
 </section>
+
 </main>
 
 <footer>ACCA SBR Practice Academy</footer>
 
+
 <script>
+
+// SUPABASE CONNECTION
+
 const SUPABASE_URL = "https://rlofbpgnwktmjtounljz.supabase.co";
+
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_0-v_fYW4YcaeCstxLnTKGA_zwC9HZnx";
 
 const db = window.supabase.createClient(
@@ -76,65 +261,97 @@ const db = window.supabase.createClient(
   SUPABASE_PUBLISHABLE_KEY
 );
 
+
+// PAGE ELEMENTS
+
 const loginPanel = document.getElementById("loginPanel");
 const dashboard = document.getElementById("dashboard");
 const message = document.getElementById("message");
 const questionsDiv = document.getElementById("questions");
 
-function showMessage(text, success=false) {
+
+// MESSAGE FUNCTION
+
+function showMessage(text, success = false) {
   message.textContent = text;
   message.className = success ? "success" : "";
 }
 
+
+// LOAD DASHBOARD
+
 async function loadDashboard(user) {
+
   loginPanel.classList.add("hidden");
   dashboard.classList.remove("hidden");
 
-  const {data: profile, error: profileError} = await db
+  const { data: profile, error: profileError } = await db
     .from("profiles")
     .select("full_name, role")
     .eq("id", user.id)
     .single();
 
-  if(profileError) {
-   questionsDiv.textContent = "Profile error: " + profileError.message;
+  if (profileError) {
+    questionsDiv.textContent =
+      "Profile error: " + profileError.message;
     return;
   }
 
   document.getElementById("welcome").textContent =
     "Welcome, " + (profile.full_name || user.email);
 
-  if(profile.role === "teacher") {
-    questionsDiv.textContent =
-      "Teacher account verified. Teacher question management will be added in the next stage.";
+  if (profile.role === "teacher") {
+
+    document.getElementById("teacherPanel")
+      .classList.remove("hidden");
+
+    document.getElementById("studentQuestionsPanel")
+      .classList.add("hidden");
+
+    await loadTeacherQuestions();
+
     return;
   }
+
+  document.getElementById("teacherPanel")
+    .classList.add("hidden");
+
+  document.getElementById("studentQuestionsPanel")
+    .classList.remove("hidden");
 
   await loadQuestions();
+
 }
 
-async function loadQuestions() {
-  questionsDiv.textContent = "Loading questions...";
 
-  const {data, error} = await db
+// TEACHER: LOAD QUESTIONS
+
+async function loadTeacherQuestions() {
+
+  const list = document.getElementById("teacherQuestions");
+
+  list.textContent = "Loading questions...";
+
+  const { data, error } = await db
     .from("questions")
-    .select("id, title, topic, question_text, marks, time_limit_minutes")
-    .eq("is_published", true)
-    .order("created_at", {ascending:false});
+    .select("id, title, topic, marks, is_published")
+    .order("created_at", { ascending: false });
 
-  if(error) {
-    questionsDiv.textContent = "Unable to load questions. Please try again.";
+  if (error) {
+    list.textContent =
+      "Unable to load questions: " + error.message;
     return;
   }
 
-  questionsDiv.replaceChildren();
+  list.replaceChildren();
 
-  if(!data || data.length === 0) {
-    questionsDiv.textContent = "No questions have been published yet.";
+  if (!data || data.length === 0) {
+    list.textContent = "No questions added yet.";
     return;
   }
 
   data.forEach(q => {
+
     const card = document.createElement("div");
     card.className = "question";
 
@@ -143,123 +360,513 @@ async function loadQuestions() {
 
     const details = document.createElement("p");
     details.className = "muted";
-    details.textContent = q.topic + " | " + q.marks +
-      " marks | " + (q.time_limit_minutes || "Not set") + " minutes";
 
-    const questionText = document.createElement("p");
-    questionText.style.whiteSpace = "pre-wrap";
-    questionText.textContent = q.question_text;
+    details.textContent =
+      q.topic + " | " + q.marks + " marks | " +
+      (q.is_published ? "Published" : "Draft");
 
-    const answer = document.createElement("textarea");
-    answer.placeholder = "Write your answer here...";
+    const toggle = document.createElement("button");
 
-    const submit = document.createElement("button");
-    submit.textContent = "Submit Answer";
+    toggle.textContent =
+      q.is_published ? "Unpublish" : "Publish";
 
-    const status = document.createElement("p");
-    status.className = "muted";
+    toggle.className = "secondary";
 
-    submit.addEventListener("click", async () => {
-      if(!answer.value.trim()) {
-        status.textContent = "Please write your answer first.";
-        return;
+    toggle.addEventListener("click", async () => {
+
+      toggle.disabled = true;
+
+      const { error } = await db
+        .from("questions")
+        .update({ is_published: !q.is_published })
+        .eq("id", q.id);
+
+      if (error) {
+        alert("Update failed: " + error.message);
       }
 
-      submit.disabled = true;
-      status.textContent = "Submitting...";
+      await loadTeacherQuestions();
 
-      const {data:{user}, error:userError} = await db.auth.getUser();
-
-      if(userError || !user) {
-        status.textContent = "Your session has expired. Please log in again.";
-        submit.disabled = false;
-        return;
-      }
-
-      const {data: previous, error: previousError} = await db
-        .from("submissions")
-        .select("attempt_number")
-        .eq("question_id", q.id)
-        .eq("student_id", user.id)
-        .order("attempt_number", {ascending:false})
-        .limit(1);
-
-      if(previousError) {
-        status.textContent = "Could not check previous attempts.";
-        submit.disabled = false;
-        return;
-      }
-
-      const nextAttempt = previous.length
-        ? previous[0].attempt_number + 1 : 1;
-
-      const {error} = await db.from("submissions").insert({
-        question_id: q.id,
-        student_id: user.id,
-        attempt_number: nextAttempt,
-        answer_text: answer.value.trim()
-      });
-
-      if(error) {
-        status.textContent = "Submission failed: " + error.message;
-        submit.disabled = false;
-        return;
-      }
-
-      status.textContent =
-        "Answer submitted successfully. Attempt " + nextAttempt + " recorded.";
-      answer.value = "";
-      submit.disabled = false;
     });
 
-    card.append(title, details, questionText, answer, submit, status);
-    questionsDiv.appendChild(card);
+    card.append(title, details, toggle);
+
+    list.appendChild(card);
+
   });
+
 }
 
-document.getElementById("loginButton").addEventListener("click", async () => {
-  const email = document.getElementById("email").value.trim();
-  const password = document.getElementById("password").value;
 
-  if(!email || !password) {
-    showMessage("Please enter your email and password.");
-    return;
-  }
+// TEACHER: SAVE QUESTION
 
-  const button = document.getElementById("loginButton");
-  button.disabled = true;
-  showMessage("Signing in...");
+document.getElementById("saveQuestionButton")
+  .addEventListener("click", async () => {
 
-  const {data, error} = await db.auth.signInWithPassword({
-    email,
-    password
+    const msg = document.getElementById("teacherMessage");
+
+    const button = document.getElementById("saveQuestionButton");
+
+    const title = document.getElementById("qTitle").value.trim();
+
+    const topic = document.getElementById("qTopic").value.trim();
+
+    const marks = Number(document.getElementById("qMarks").value);
+
+    const time = Number(document.getElementById("qTime").value) || null;
+
+    const questionText = document.getElementById("qText").value.trim();
+
+    const model = document.getElementById("qModel").value.trim();
+
+    const guide = document.getElementById("qGuide").value.trim();
+
+    const publish = document.getElementById("qPublish").checked;
+
+
+    if (
+      !title ||
+      !topic ||
+      !marks ||
+      marks < 1 ||
+      !questionText ||
+      !model ||
+      !guide
+    ) {
+
+      msg.textContent = "Please complete all required fields.";
+
+      return;
+
+    }
+
+
+    button.disabled = true;
+
+    msg.textContent = "Saving question...";
+
+
+    const { data: { user }, error: userError } =
+      await db.auth.getUser();
+
+
+    if (userError || !user) {
+
+      msg.textContent =
+        "Session expired. Please log in again.";
+
+      button.disabled = false;
+
+      return;
+
+    }
+
+
+    // SAVE QUESTION
+
+    const { data: question, error: questionError } = await db
+
+      .from("questions")
+
+      .insert({
+
+        title: title,
+
+        topic: topic,
+
+        marks: marks,
+
+        time_limit_minutes: time,
+
+        question_text: questionText,
+
+        is_published: publish,
+
+        created_by: user.id
+
+      })
+
+      .select("id")
+
+      .single();
+
+
+    if (questionError) {
+
+      msg.textContent =
+        "Question save failed: " + questionError.message;
+
+      button.disabled = false;
+
+      return;
+
+    }
+
+
+    // SAVE MODEL ANSWER AND MARKING GUIDE
+
+    const { error: solutionError } = await db
+
+      .from("question_solutions")
+
+      .insert({
+
+        question_id: question.id,
+
+        model_answer: model,
+
+        marking_guide: guide
+
+      });
+
+
+    if (solutionError) {
+
+      await db
+        .from("questions")
+        .delete()
+        .eq("id", question.id);
+
+      msg.textContent =
+        "Solution save failed: " + solutionError.message;
+
+      button.disabled = false;
+
+      return;
+
+    }
+
+
+    // SUCCESS
+
+    msg.textContent =
+      "Question and solution saved successfully.";
+
+    [
+      "qTitle",
+      "qTopic",
+      "qMarks",
+      "qTime",
+      "qText",
+      "qModel",
+      "qGuide"
+    ].forEach(id => {
+
+      document.getElementById(id).value = "";
+
+    });
+
+
+    document.getElementById("qPublish").checked = false;
+
+    button.disabled = false;
+
+    await loadTeacherQuestions();
+
   });
 
-  button.disabled = false;
 
-  if(error) {
-    showMessage("Login failed. Check your details or contact your teacher.");
+// STUDENT: LOAD PUBLISHED QUESTIONS
+
+async function loadQuestions() {
+
+  questionsDiv.textContent = "Loading questions...";
+
+  const { data, error } = await db
+
+    .from("questions")
+
+    .select("id, title, topic, question_text, marks, time_limit_minutes")
+
+    .eq("is_published", true)
+
+    .order("created_at", { ascending: false });
+
+
+  if (error) {
+
+    questionsDiv.textContent =
+      "Unable to load questions: " + error.message;
+
     return;
+
   }
 
-  showMessage("");
-  await loadDashboard(data.user);
-});
 
-document.getElementById("logoutButton").addEventListener("click", async () => {
-  await db.auth.signOut();
-  dashboard.classList.add("hidden");
-  loginPanel.classList.remove("hidden");
-  document.getElementById("password").value = "";
-  showMessage("You have logged out.", true);
-});
+  questionsDiv.replaceChildren();
+
+
+  if (!data || data.length === 0) {
+
+    questionsDiv.textContent =
+      "No questions have been published yet.";
+
+    return;
+
+  }
+
+
+  data.forEach(q => {
+
+    const card = document.createElement("div");
+
+    card.className = "question";
+
+
+    const title = document.createElement("h3");
+
+    title.textContent = q.title;
+
+
+    const details = document.createElement("p");
+
+    details.className = "muted";
+
+    details.textContent =
+      q.topic + " | " + q.marks +
+      " marks | " +
+      (q.time_limit_minutes || "Not set") +
+      " minutes";
+
+
+    const questionText = document.createElement("p");
+
+    questionText.style.whiteSpace = "pre-wrap";
+
+    questionText.textContent = q.question_text;
+
+
+    const answer = document.createElement("textarea");
+
+    answer.placeholder = "Write your answer here...";
+
+
+    const submit = document.createElement("button");
+
+    submit.textContent = "Submit Answer";
+
+
+    const status = document.createElement("p");
+
+    status.className = "muted";
+
+
+    submit.addEventListener("click", async () => {
+
+      if (!answer.value.trim()) {
+
+        status.textContent =
+          "Please write your answer first.";
+
+        return;
+
+      }
+
+
+      submit.disabled = true;
+
+      status.textContent = "Submitting...";
+
+
+      const { data: { user }, error: userError } =
+        await db.auth.getUser();
+
+
+      if (userError || !user) {
+
+        status.textContent =
+          "Your session has expired. Please log in again.";
+
+        submit.disabled = false;
+
+        return;
+
+      }
+
+
+      const { data: previous, error: previousError } = await db
+
+        .from("submissions")
+
+        .select("attempt_number")
+
+        .eq("question_id", q.id)
+
+        .eq("student_id", user.id)
+
+        .order("attempt_number", { ascending: false })
+
+        .limit(1);
+
+
+      if (previousError) {
+
+        status.textContent =
+          "Could not check previous attempts.";
+
+        submit.disabled = false;
+
+        return;
+
+      }
+
+
+      const nextAttempt = previous.length
+
+        ? previous[0].attempt_number + 1
+
+        : 1;
+
+
+      const { error } = await db
+
+        .from("submissions")
+
+        .insert({
+
+          question_id: q.id,
+
+          student_id: user.id,
+
+          attempt_number: nextAttempt,
+
+          answer_text: answer.value.trim()
+
+        });
+
+
+      if (error) {
+
+        status.textContent =
+          "Submission failed: " + error.message;
+
+        submit.disabled = false;
+
+        return;
+
+      }
+
+
+      status.textContent =
+        "Answer submitted successfully. Attempt " +
+        nextAttempt + " recorded.";
+
+      answer.value = "";
+
+      submit.disabled = false;
+
+    });
+
+
+    card.append(
+      title,
+      details,
+      questionText,
+      answer,
+      submit,
+      status
+    );
+
+    questionsDiv.appendChild(card);
+
+  });
+
+}
+
+
+// LOGIN
+
+document.getElementById("loginButton")
+  .addEventListener("click", async () => {
+
+    const email =
+      document.getElementById("email").value.trim();
+
+    const password =
+      document.getElementById("password").value;
+
+
+    if (!email || !password) {
+
+      showMessage("Please enter your email and password.");
+
+      return;
+
+    }
+
+
+    const button = document.getElementById("loginButton");
+
+    button.disabled = true;
+
+    showMessage("Signing in...");
+
+
+    const { data, error } = await db.auth.signInWithPassword({
+
+      email,
+
+      password
+
+    });
+
+
+    button.disabled = false;
+
+
+    if (error) {
+
+      showMessage(
+        "Login failed. Check your details or contact your teacher."
+      );
+
+      return;
+
+    }
+
+
+    showMessage("");
+
+    await loadDashboard(data.user);
+
+  });
+
+
+// LOGOUT
+
+document.getElementById("logoutButton")
+  .addEventListener("click", async () => {
+
+    await db.auth.signOut();
+
+    dashboard.classList.add("hidden");
+
+    loginPanel.classList.remove("hidden");
+
+    document.getElementById("password").value = "";
+
+    showMessage("You have logged out.", true);
+
+  });
+
+
+// CHECK EXISTING SESSION
 
 async function checkExistingSession() {
-  const {data:{session}} = await db.auth.getSession();
-  if(session) await loadDashboard(session.user);
+
+  const { data: { session } } = await db.auth.getSession();
+
+  if (session) {
+
+    await loadDashboard(session.user);
+
+  }
+
 }
 
 checkExistingSession();
+
 </script>
+
 </body>
 </html>
