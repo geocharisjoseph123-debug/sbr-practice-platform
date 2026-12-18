@@ -1,4 +1,4 @@
-
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -196,7 +196,9 @@ footer {
 
 <script>
 
+// ==========================================
 // SUPABASE CONNECTION
+// ==========================================
 
 const SUPABASE_URL = "https://rlofbpgnwktmjtounljz.supabase.co";
 
@@ -208,21 +210,113 @@ const db = window.supabase.createClient(
   SUPABASE_PUBLISHABLE_KEY
 );
 
+// ==========================================
 // PAGE ELEMENTS
+// ==========================================
 
 const loginPanel = document.getElementById("loginPanel");
 const dashboard = document.getElementById("dashboard");
 const message = document.getElementById("message");
 const questionsDiv = document.getElementById("questions");
 
+// ==========================================
 // MESSAGE FUNCTION
+// ==========================================
 
 function showMessage(text, success = false) {
   message.textContent = text;
   message.className = success ? "success" : "";
 }
 
+// ==========================================
+// NORMALISE AI FEEDBACK ARRAYS
+// ==========================================
+
+function normaliseFeedbackArray(value) {
+
+  if (value === null || value === undefined) {
+    return [];
+  }
+
+  if (Array.isArray(value)) {
+    return value
+      .filter(item => item !== null && item !== undefined)
+      .map(item => String(item));
+  }
+
+  if (typeof value === "string") {
+
+    const trimmed = value.trim();
+
+    if (!trimmed) return [];
+
+    try {
+      const parsed = JSON.parse(trimmed);
+
+      if (Array.isArray(parsed)) {
+        return parsed.map(item => String(item));
+      }
+
+      if (typeof parsed === "string") {
+        return [parsed];
+      }
+
+    } catch (_) {
+      // Treat ordinary text as one feedback point.
+    }
+
+    return [trimmed];
+  }
+
+  return [String(value)];
+}
+
+// ==========================================
+// PREPARE MARKING RESPONSE
+// ==========================================
+
+function prepareFeedback(markingData) {
+
+  const nested = markingData.feedback || {};
+
+  const strengths = normaliseFeedbackArray(
+    markingData.strengths ?? nested.strengths
+  );
+
+  const missingPoints = normaliseFeedbackArray(
+    markingData.missing_points ?? nested.missing_points
+  );
+
+  const improvementAdvice = normaliseFeedbackArray(
+    markingData.improvement_advice ?? nested.improvement_advice
+  );
+
+  const examinerSummary =
+    markingData.examiner_summary ??
+    nested.examiner_summary;
+
+  // Add examiner summary only if it is not already included.
+
+  if (
+    typeof examinerSummary === "string" &&
+    examinerSummary.trim() &&
+    !improvementAdvice.includes(examinerSummary.trim())
+  ) {
+    improvementAdvice.push(examinerSummary.trim());
+  }
+
+  return {
+    score: markingData.score ?? nested.score,
+    max_score: markingData.max_score ?? nested.max_score,
+    strengths: strengths,
+    missing_points: missingPoints,
+    improvement_advice: improvementAdvice
+  };
+}
+
+// ==========================================
 // DISPLAY FEEDBACK
+// ==========================================
 
 function displayFeedback(container, feedback) {
 
@@ -235,8 +329,11 @@ function displayFeedback(container, feedback) {
 
   const score = document.createElement("p");
   score.className = "score";
+
   score.textContent =
-    feedback.score + " / " + feedback.max_score;
+    (feedback.score ?? "N/A") +
+    " / " +
+    (feedback.max_score ?? "N/A");
 
   box.appendChild(score);
 
@@ -249,22 +346,30 @@ function displayFeedback(container, feedback) {
     const list = document.createElement("ul");
 
     if (Array.isArray(items) && items.length > 0) {
+
       items.forEach(item => {
+
         const li = document.createElement("li");
         li.textContent = String(item);
         list.appendChild(li);
+
       });
+
     } else {
+
       const li = document.createElement("li");
-      li.textContent = "No points provided.";
+      li.textContent = "No feedback was returned for this section.";
       list.appendChild(li);
+
     }
 
     box.appendChild(list);
   }
 
   addSection("Strengths", feedback.strengths);
+
   addSection("Missing Points", feedback.missing_points);
+
   addSection("Improvement Advice", feedback.improvement_advice);
 
   const note = document.createElement("p");
@@ -273,10 +378,13 @@ function displayFeedback(container, feedback) {
     "AI-generated feedback is provisional and should be reviewed by your teacher.";
 
   box.appendChild(note);
+
   container.appendChild(box);
 }
 
+// ==========================================
 // LOAD DASHBOARD
+// ==========================================
 
 async function loadDashboard(user) {
 
@@ -290,8 +398,10 @@ async function loadDashboard(user) {
     .single();
 
   if (profileError) {
+
     document.getElementById("welcome").textContent =
       "Profile error: " + profileError.message;
+
     return;
   }
 
@@ -307,6 +417,7 @@ async function loadDashboard(user) {
       .classList.add("hidden");
 
     await loadTeacherQuestions();
+
     return;
   }
 
@@ -319,11 +430,14 @@ async function loadDashboard(user) {
   await loadQuestions();
 }
 
+// ==========================================
 // TEACHER: LOAD QUESTIONS
+// ==========================================
 
 async function loadTeacherQuestions() {
 
   const list = document.getElementById("teacherQuestions");
+
   list.textContent = "Loading questions...";
 
   const { data, error } = await db
@@ -332,14 +446,19 @@ async function loadTeacherQuestions() {
     .order("created_at", { ascending: false });
 
   if (error) {
-    list.textContent = "Unable to load questions: " + error.message;
+
+    list.textContent =
+      "Unable to load questions: " + error.message;
+
     return;
   }
 
   list.replaceChildren();
 
   if (!data || data.length === 0) {
+
     list.textContent = "No questions added yet.";
+
     return;
   }
 
@@ -353,12 +472,16 @@ async function loadTeacherQuestions() {
 
     const details = document.createElement("p");
     details.className = "muted";
+
     details.textContent =
       q.topic + " | " + q.marks + " marks | " +
       (q.is_published ? "Published" : "Draft");
 
     const toggle = document.createElement("button");
-    toggle.textContent = q.is_published ? "Unpublish" : "Publish";
+
+    toggle.textContent =
+      q.is_published ? "Unpublish" : "Publish";
+
     toggle.className = "secondary";
 
     toggle.addEventListener("click", async () => {
@@ -378,34 +501,66 @@ async function loadTeacherQuestions() {
     });
 
     card.append(title, details, toggle);
+
     list.appendChild(card);
+
   });
 }
 
+// ==========================================
 // TEACHER: SAVE QUESTION
+// ==========================================
 
 document.getElementById("saveQuestionButton")
 .addEventListener("click", async () => {
 
   const msg = document.getElementById("teacherMessage");
-  const button = document.getElementById("saveQuestionButton");
 
-  const title = document.getElementById("qTitle").value.trim();
-  const topic = document.getElementById("qTopic").value.trim();
-  const marks = Number(document.getElementById("qMarks").value);
-  const time = Number(document.getElementById("qTime").value) || null;
-  const questionText = document.getElementById("qText").value.trim();
-  const model = document.getElementById("qModel").value.trim();
-  const guide = document.getElementById("qGuide").value.trim();
-  const publish = document.getElementById("qPublish").checked;
+  const button =
+    document.getElementById("saveQuestionButton");
 
-  if (!title || !topic || !marks || marks < 1 ||
-      !questionText || !model || !guide) {
-    msg.textContent = "Please complete all required fields.";
+  const title =
+    document.getElementById("qTitle").value.trim();
+
+  const topic =
+    document.getElementById("qTopic").value.trim();
+
+  const marks =
+    Number(document.getElementById("qMarks").value);
+
+  const time =
+    Number(document.getElementById("qTime").value) || null;
+
+  const questionText =
+    document.getElementById("qText").value.trim();
+
+  const model =
+    document.getElementById("qModel").value.trim();
+
+  const guide =
+    document.getElementById("qGuide").value.trim();
+
+  const publish =
+    document.getElementById("qPublish").checked;
+
+  if (
+    !title ||
+    !topic ||
+    !marks ||
+    marks < 1 ||
+    !questionText ||
+    !model ||
+    !guide
+  ) {
+
+    msg.textContent =
+      "Please complete all required fields.";
+
     return;
   }
 
   button.disabled = true;
+
   msg.textContent = "Saving question...";
 
   try {
@@ -414,22 +569,25 @@ document.getElementById("saveQuestionButton")
       await db.auth.getUser();
 
     if (userError || !user) {
-      throw new Error("Session expired. Please log in again.");
+      throw new Error(
+        "Session expired. Please log in again."
+      );
     }
 
-    const { data: question, error: questionError } = await db
-      .from("questions")
-      .insert({
-        title,
-        topic,
-        marks,
-        time_limit_minutes: time,
-        question_text: questionText,
-        is_published: publish,
-        created_by: user.id
-      })
-      .select("id")
-      .single();
+    const { data: question, error: questionError } =
+      await db
+        .from("questions")
+        .insert({
+          title,
+          topic,
+          marks,
+          time_limit_minutes: time,
+          question_text: questionText,
+          is_published: publish,
+          created_by: user.id
+        })
+        .select("id")
+        .single();
 
     if (questionError) throw questionError;
 
@@ -442,17 +600,30 @@ document.getElementById("saveQuestionButton")
       });
 
     if (solutionError) {
-      await db.from("questions").delete().eq("id", question.id);
+
+      await db
+        .from("questions")
+        .delete()
+        .eq("id", question.id);
+
       throw solutionError;
     }
 
-    msg.textContent = "Question and solution saved successfully.";
+    msg.textContent =
+      "Question and solution saved successfully.";
 
     [
-      "qTitle", "qTopic", "qMarks", "qTime",
-      "qText", "qModel", "qGuide"
+      "qTitle",
+      "qTopic",
+      "qMarks",
+      "qTime",
+      "qText",
+      "qModel",
+      "qGuide"
     ].forEach(id => {
+
       document.getElementById(id).value = "";
+
     });
 
     document.getElementById("qPublish").checked = false;
@@ -460,13 +631,20 @@ document.getElementById("saveQuestionButton")
     await loadTeacherQuestions();
 
   } catch (error) {
+
     msg.textContent = "Error: " + error.message;
+
   } finally {
+
     button.disabled = false;
+
   }
+
 });
 
+// ==========================================
 // STUDENT: LOAD PUBLISHED QUESTIONS
+// ==========================================
 
 async function loadQuestions() {
 
@@ -474,20 +652,27 @@ async function loadQuestions() {
 
   const { data, error } = await db
     .from("questions")
-    .select("id, title, topic, question_text, marks, time_limit_minutes")
+    .select(
+      "id, title, topic, question_text, marks, time_limit_minutes"
+    )
     .eq("is_published", true)
     .order("created_at", { ascending: false });
 
   if (error) {
+
     questionsDiv.textContent =
       "Unable to load questions: " + error.message;
+
     return;
   }
 
   questionsDiv.replaceChildren();
 
   if (!data || data.length === 0) {
-    questionsDiv.textContent = "No questions have been published yet.";
+
+    questionsDiv.textContent =
+      "No questions have been published yet.";
+
     return;
   }
 
@@ -501,32 +686,46 @@ async function loadQuestions() {
 
     const details = document.createElement("p");
     details.className = "muted";
+
     details.textContent =
       q.topic + " | " + q.marks + " marks | " +
       (q.time_limit_minutes || "Not set") + " minutes";
 
     const questionText = document.createElement("p");
+
     questionText.style.whiteSpace = "pre-wrap";
     questionText.textContent = q.question_text;
 
     const answer = document.createElement("textarea");
+
     answer.placeholder = "Write your answer here...";
 
     const submit = document.createElement("button");
+
     submit.textContent = "Submit Answer";
 
     const status = document.createElement("p");
+
     status.className = "muted";
+
+    // ======================================
+    // STUDENT: SUBMIT ANSWER
+    // ======================================
 
     submit.addEventListener("click", async () => {
 
       if (!answer.value.trim()) {
-        status.textContent = "Please write your answer first.";
+
+        status.textContent =
+          "Please write your answer first.";
+
         return;
       }
 
       submit.disabled = true;
+
       status.className = "muted";
+
       status.textContent = "Saving your answer...";
 
       try {
@@ -535,37 +734,43 @@ async function loadQuestions() {
           await db.auth.getUser();
 
         if (userError || !user) {
-          throw new Error("Your session has expired. Please log in again.");
+
+          throw new Error(
+            "Your session has expired. Please log in again."
+          );
         }
 
         // CHECK PREVIOUS ATTEMPTS
 
-        const { data: previous, error: previousError } = await db
-          .from("submissions")
-          .select("attempt_number")
-          .eq("question_id", q.id)
-          .eq("student_id", user.id)
-          .order("attempt_number", { ascending: false })
-          .limit(1);
+        const { data: previous, error: previousError } =
+          await db
+            .from("submissions")
+            .select("attempt_number")
+            .eq("question_id", q.id)
+            .eq("student_id", user.id)
+            .order("attempt_number", { ascending: false })
+            .limit(1);
 
         if (previousError) throw previousError;
 
-        const nextAttempt = previous && previous.length
-          ? previous[0].attempt_number + 1
-          : 1;
+        const nextAttempt =
+          previous && previous.length
+            ? previous[0].attempt_number + 1
+            : 1;
 
         // SAVE ANSWER AND GET SUBMISSION ID
 
-        const { data: submission, error: submissionError } = await db
-          .from("submissions")
-          .insert({
-            question_id: q.id,
-            student_id: user.id,
-            attempt_number: nextAttempt,
-            answer_text: answer.value.trim()
-          })
-          .select("id")
-          .single();
+        const { data: submission, error: submissionError } =
+          await db
+            .from("submissions")
+            .insert({
+              question_id: q.id,
+              student_id: user.id,
+              attempt_number: nextAttempt,
+              answer_text: answer.value.trim()
+            })
+            .select("id")
+            .single();
 
         if (submissionError) throw submissionError;
 
@@ -588,45 +793,84 @@ async function loadQuestions() {
 
           let detail = markingError.message;
 
-          // Try to read the detailed response from the function
-
           try {
-            if (markingError.context &&
-                typeof markingError.context.json === "function") {
-              const errorBody = await markingError.context.json();
-              if (errorBody.error) detail = errorBody.error;
+
+            if (
+              markingError.context &&
+              typeof markingError.context.json === "function"
+            ) {
+
+              const errorBody =
+                await markingError.context.json();
+
+              if (errorBody.error) {
+                detail = errorBody.error;
+              }
             }
+
           } catch (_) {
             // Keep the original error message.
           }
 
           status.className = "error";
+
           status.textContent =
-            "Your answer was saved, but AI marking failed: " + detail;
+            "Your answer was saved, but AI marking failed: " +
+            detail;
 
           return;
         }
 
-        if (!markingData || !markingData.feedback) {
+        // CHECK THAT A MARKING RESPONSE WAS RETURNED
+
+        if (!markingData || typeof markingData !== "object") {
+
           status.className = "error";
+
           status.textContent =
             "Your answer was saved, but no marking report was returned.";
+
           return;
         }
+
+        const hasFeedback =
+          markingData.feedback ||
+          markingData.strengths ||
+          markingData.missing_points ||
+          markingData.improvement_advice;
+
+        if (!hasFeedback) {
+
+          status.className = "error";
+
+          status.textContent =
+            "Your answer was saved, but the marking report contains no feedback.";
+
+          return;
+        }
+
+        // PREPARE COMPLETE FEEDBACK
+
+        const finalFeedback =
+          prepareFeedback(markingData);
 
         // DISPLAY MARKS AND FEEDBACK
 
         status.className = "success";
-        status.textContent =
-          "AI marking completed for Attempt " + nextAttempt + ".";
 
-        displayFeedback(card, markingData.feedback);
+        status.textContent =
+          "AI marking completed for Attempt " +
+          nextAttempt + ".";
+
+        displayFeedback(card, finalFeedback);
 
       } catch (error) {
 
         status.className = "error";
+
         status.textContent =
-          "Error: " + (error.message || "Something went wrong.");
+          "Error: " +
+          (error.message || "Something went wrong.");
 
       } finally {
 
@@ -648,35 +892,50 @@ async function loadQuestions() {
     questionsDiv.appendChild(card);
 
   });
+
 }
 
+// ==========================================
 // LOGIN
+// ==========================================
 
 document.getElementById("loginButton")
 .addEventListener("click", async () => {
 
-  const email = document.getElementById("email").value.trim();
-  const password = document.getElementById("password").value;
-  const button = document.getElementById("loginButton");
+  const email =
+    document.getElementById("email").value.trim();
+
+  const password =
+    document.getElementById("password").value;
+
+  const button =
+    document.getElementById("loginButton");
 
   if (!email || !password) {
-    showMessage("Please enter your email and password.");
+
+    showMessage(
+      "Please enter your email and password."
+    );
+
     return;
   }
 
   button.disabled = true;
+
   showMessage("Signing in...");
 
   try {
 
-    const { data, error } = await db.auth.signInWithPassword({
-      email,
-      password
-    });
+    const { data, error } =
+      await db.auth.signInWithPassword({
+        email,
+        password
+      });
 
     if (error) throw error;
 
     showMessage("");
+
     await loadDashboard(data.user);
 
   } catch (error) {
@@ -688,9 +947,12 @@ document.getElementById("loginButton")
     button.disabled = false;
 
   }
+
 });
 
+// ==========================================
 // LOGOUT
+// ==========================================
 
 document.getElementById("logoutButton")
 .addEventListener("click", async () => {
@@ -698,6 +960,7 @@ document.getElementById("logoutButton")
   await db.auth.signOut();
 
   dashboard.classList.add("hidden");
+
   loginPanel.classList.remove("hidden");
 
   document.getElementById("password").value = "";
@@ -706,14 +969,26 @@ document.getElementById("logoutButton")
 
 });
 
+// ==========================================
 // CHECK EXISTING SESSION
+// ==========================================
 
 async function checkExistingSession() {
 
-  const { data: { session } } = await db.auth.getSession();
+  const { data: { session }, error } =
+    await db.auth.getSession();
+
+  if (error) {
+
+    showMessage("Unable to check session: " + error.message);
+
+    return;
+  }
 
   if (session) {
+
     await loadDashboard(session.user);
+
   }
 
 }
@@ -724,3 +999,4 @@ checkExistingSession();
 
 </body>
 </html>
+```
