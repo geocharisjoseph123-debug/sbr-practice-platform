@@ -127,7 +127,7 @@ button.danger { background: #b42318; }
   line-height: 1.5;
 }
 
-/* ---------- Student navigation tabs ---------- */
+/* ---------- Navigation tabs ---------- */
 
 .tabs {
   display: flex;
@@ -205,6 +205,59 @@ button.danger { background: #b42318; }
   color: #142b4a;
 }
 
+/* ---------- Student results (teacher) ---------- */
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+.results-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.results-table th,
+.results-table td {
+  text-align: left;
+  padding: 10px 12px;
+  border-bottom: 1px solid #e2e8f0;
+  white-space: nowrap;
+}
+
+.results-table th {
+  background: #f1f5f9;
+  color: #142b4a;
+}
+
+.link-button {
+  background: none;
+  color: #2356a0;
+  padding: 0;
+  font-size: 14px;
+  font-weight: bold;
+  text-decoration: underline;
+}
+
+.link-button:hover { background: none; color: #173f79; }
+
+.attempt-score {
+  font-size: 20px;
+  font-weight: bold;
+  color: #2356a0;
+  margin: 6px 0;
+}
+
+.answer-text {
+  white-space: pre-wrap;
+  line-height: 1.5;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  padding: 12px;
+  margin-top: 10px;
+}
+
 footer {
   text-align: center;
   color: #64748b;
@@ -246,83 +299,116 @@ footer {
 
   <!-- ================= TEACHER ================= -->
 
-  <div id="teacherPanel" class="panel hidden">
-    <h2>Add a New SBR Question</h2>
+  <div id="teacherArea" class="hidden">
 
-    <label>Question title</label>
-    <input id="qTitle" placeholder="Example: Chuckle Co – Group Accounts">
-
-    <label>Topic</label>
-    <input id="qTopic" placeholder="Example: Business combinations">
-
-    <label>Type</label>
-    <select id="qCategory">
-      <option value="practice">Practice question</option>
-      <option value="homework">Homework</option>
-    </select>
-
-    <div id="qDueWrap" class="hidden">
-      <label>Homework due date (optional)</label>
-      <input id="qDue" type="date">
+    <div class="tabs">
+      <button class="tab active" data-ttab="manage">Questions &amp; Notes</button>
+      <button class="tab" data-ttab="results">Student Results</button>
     </div>
 
-    <label>Maximum marks</label>
-    <input id="qMarks" type="number" min="1" placeholder="Example: 25">
+    <div id="teacherPanel" class="panel">
+      <h2>Add a New SBR Question</h2>
 
-    <label>Time limit (minutes)</label>
-    <input id="qTime" type="number" min="1" placeholder="Example: 45">
+      <label>Question title</label>
+      <input id="qTitle" placeholder="Example: Chuckle Co – Group Accounts">
 
-    <label>Question text</label>
-    <textarea id="qText" placeholder="Paste the complete ACCA question here..."></textarea>
+      <label>Topic</label>
+      <input id="qTopic" placeholder="Example: Business combinations">
 
-    <h3>Answer and Marking Guide</h3>
+      <label>Type</label>
+      <select id="qCategory">
+        <option value="practice">Practice question</option>
+        <option value="homework">Homework</option>
+      </select>
 
-    <label>Model answer</label>
-    <textarea id="qModel" placeholder="Enter the model answer..."></textarea>
+      <div id="qDueWrap" class="hidden">
+        <label>Homework due date (optional)</label>
+        <input id="qDue" type="date">
+      </div>
 
-    <label>Marking guide</label>
-    <textarea id="qGuide" placeholder="Enter the marking points and allocation..."></textarea>
+      <label>Maximum marks</label>
+      <input id="qMarks" type="number" min="1" placeholder="Example: 25">
 
-    <label>
-      <input id="qPublish" type="checkbox">
-      Publish this question immediately
-    </label>
+      <label>Time limit (minutes)</label>
+      <input id="qTime" type="number" min="1" placeholder="Example: 45">
 
-    <br><br>
-    <button id="saveQuestionButton">Save Question</button>
-    <p id="teacherMessage" class="muted"></p>
+      <label>Question text</label>
+      <textarea id="qText" placeholder="Paste the complete ACCA question here..."></textarea>
 
-    <hr>
-    <h2>Manage Questions</h2>
-    <div id="teacherQuestions">Loading questions...</div>
+      <h3>Answer and Marking Guide</h3>
 
-    <hr>
-    <h2>Add a Study Note</h2>
+      <label>Model answer</label>
+      <textarea id="qModel" placeholder="Enter the model answer..."></textarea>
 
-    <label>Note title</label>
-    <input id="nTitle" placeholder="Example: IFRS 3 – Quick revision">
+      <label>Marking guide</label>
+      <textarea id="qGuide" placeholder="Enter the marking points and allocation..."></textarea>
 
-    <label>Topic</label>
-    <input id="nTopic" placeholder="Example: Business combinations">
+      <label>
+        <input id="qPublish" type="checkbox">
+        Publish this question immediately
+      </label>
 
-    <label>Note content</label>
-    <textarea id="nContent" placeholder="Type or paste your note here..."></textarea>
+      <br><br>
+      <button id="saveQuestionButton">Save Question</button>
+      <p id="teacherMessage" class="muted"></p>
 
-    <label>Link (optional) – Google Drive, YouTube or any web link</label>
-    <input id="nLink" type="url" placeholder="https://...">
+      <hr>
+      <h2>Manage Questions</h2>
+      <div id="teacherQuestions">Loading questions...</div>
 
-    <label>
-      <input id="nPublish" type="checkbox">
-      Publish this note immediately
-    </label>
+      <hr>
+      <h2>Add a Study Note</h2>
 
-    <br><br>
-    <button id="saveNoteButton">Save Note</button>
-    <p id="noteMessage" class="muted"></p>
+      <label>Note title</label>
+      <input id="nTitle" placeholder="Example: IFRS 3 – Quick revision">
 
-    <hr>
-    <h2>Manage Notes</h2>
-    <div id="teacherNotes">Loading notes...</div>
+      <label>Topic</label>
+      <input id="nTopic" placeholder="Example: Business combinations">
+
+      <label>Note content</label>
+      <textarea id="nContent" placeholder="Type or paste your note here..."></textarea>
+
+      <label>Link (optional) – Google Drive, YouTube or any web link</label>
+      <input id="nLink" type="url" placeholder="https://...">
+
+      <label>
+        <input id="nPublish" type="checkbox">
+        Publish this note immediately
+      </label>
+
+      <br><br>
+      <button id="saveNoteButton">Save Note</button>
+      <p id="noteMessage" class="muted"></p>
+
+      <hr>
+      <h2>Manage Notes</h2>
+      <div id="teacherNotes">Loading notes...</div>
+    </div>
+
+    <div id="teacherResultsPanel" class="panel hidden">
+
+      <div id="studentListView">
+        <h2>Student Results</h2>
+        <p class="muted">Click a student's name to see every question they attempted and their scores.</p>
+
+        <input id="studentSearch" placeholder="Search by name or email">
+
+        <button id="refreshResultsButton" class="secondary">Refresh</button>
+
+        <div id="studentTable" style="margin-top: 16px;">Loading students...</div>
+      </div>
+
+      <div id="studentDetailView" class="hidden">
+        <button id="backToStudents" class="secondary">&larr; Back to all students</button>
+
+        <h2 id="detailName" style="margin-bottom: 4px;"></h2>
+        <p id="detailSummary" class="muted"></p>
+
+        <div id="detailAttempts">Loading attempts...</div>
+      </div>
+
+    </div>
+
   </div>
 
   <!-- ================= STUDENT ================= -->
@@ -502,7 +588,7 @@ function showTab(name) {
 
   });
 
-  document.querySelectorAll(".tab").forEach(button => {
+  document.querySelectorAll(".tab[data-tab]").forEach(button => {
 
     button.classList.toggle(
       "active",
@@ -513,12 +599,47 @@ function showTab(name) {
 
 }
 
-document.querySelectorAll(".tab").forEach(button => {
+document.querySelectorAll(".tab[data-tab]").forEach(button => {
   button.addEventListener("click", () => showTab(button.dataset.tab));
 });
 
 document.querySelectorAll("[data-goto]").forEach(button => {
   button.addEventListener("click", () => showTab(button.dataset.goto));
+});
+
+// ==========================================
+// TEACHER TABS
+// ==========================================
+
+function showTeacherTab(name) {
+
+  document.getElementById("teacherPanel")
+    .classList.toggle("hidden", name !== "manage");
+
+  document.getElementById("teacherResultsPanel")
+    .classList.toggle("hidden", name !== "results");
+
+  document.querySelectorAll(".tab[data-ttab]").forEach(button => {
+
+    button.classList.toggle(
+      "active",
+      button.dataset.ttab === name
+    );
+
+  });
+
+  if (name === "results") {
+
+    showStudentList();
+
+    loadStudentResults();
+
+  }
+
+}
+
+document.querySelectorAll(".tab[data-ttab]").forEach(button => {
+  button.addEventListener("click", () => showTeacherTab(button.dataset.ttab));
 });
 
 // ==========================================
@@ -719,11 +840,13 @@ async function loadDashboard(user) {
 
   if (profile.role === "teacher") {
 
-    document.getElementById("teacherPanel")
+    document.getElementById("teacherArea")
       .classList.remove("hidden");
 
     document.getElementById("studentArea")
       .classList.add("hidden");
+
+    showTeacherTab("manage");
 
     await loadTeacherQuestions();
     await loadTeacherNotes();
@@ -731,7 +854,7 @@ async function loadDashboard(user) {
     return;
   }
 
-  document.getElementById("teacherPanel")
+  document.getElementById("teacherArea")
     .classList.add("hidden");
 
   document.getElementById("studentArea")
@@ -1144,6 +1267,259 @@ async function loadTeacherNotes() {
     list.appendChild(card);
 
   });
+}
+
+// ==========================================
+// TEACHER: STUDENT RESULTS
+// ==========================================
+
+let studentRows = [];
+
+function showStudentList() {
+
+  document.getElementById("studentListView")
+    .classList.remove("hidden");
+
+  document.getElementById("studentDetailView")
+    .classList.add("hidden");
+
+}
+
+async function loadStudentResults() {
+
+  const box = document.getElementById("studentTable");
+
+  box.textContent = "Loading students...";
+
+  const { data, error } = await db.rpc("teacher_student_summary");
+
+  if (error) {
+
+    box.textContent =
+      "Unable to load results: " + error.message;
+
+    return;
+  }
+
+  studentRows = data || [];
+
+  renderStudentTable();
+}
+
+function renderStudentTable() {
+
+  const box = document.getElementById("studentTable");
+
+  const term =
+    document.getElementById("studentSearch").value
+      .trim().toLowerCase();
+
+  const rows = studentRows.filter(r =>
+    !term ||
+    (r.full_name || "").toLowerCase().includes(term) ||
+    (r.email || "").toLowerCase().includes(term)
+  );
+
+  box.replaceChildren();
+
+  if (rows.length === 0) {
+
+    box.textContent = studentRows.length
+      ? "No students match your search."
+      : "No students found.";
+
+    return;
+  }
+
+  const wrap = document.createElement("div");
+  wrap.className = "table-wrap";
+
+  const table = document.createElement("table");
+  table.className = "results-table";
+
+  const head = document.createElement("tr");
+
+  [
+    "Student",
+    "Email",
+    "Attempts",
+    "Questions",
+    "Marked",
+    "Average"
+  ].forEach(text => {
+
+    const th = document.createElement("th");
+    th.textContent = text;
+    head.appendChild(th);
+
+  });
+
+  table.appendChild(head);
+
+  rows.forEach(r => {
+
+    const tr = document.createElement("tr");
+
+    const nameCell = document.createElement("td");
+
+    const nameButton = document.createElement("button");
+
+    nameButton.className = "link-button";
+
+    nameButton.textContent =
+      r.full_name || r.email || "Unnamed student";
+
+    nameButton.addEventListener("click", () => showStudentDetail(r));
+
+    nameCell.appendChild(nameButton);
+
+    const average =
+      r.average_percent === null || r.average_percent === undefined
+        ? "–"
+        : Number(r.average_percent) + "%";
+
+    const cells = [
+      r.email || "",
+      String(r.attempts ?? 0),
+      String(r.questions_attempted ?? 0),
+      String(r.marked_attempts ?? 0),
+      average
+    ];
+
+    tr.appendChild(nameCell);
+
+    cells.forEach(text => {
+
+      const td = document.createElement("td");
+      td.textContent = text;
+      tr.appendChild(td);
+
+    });
+
+    table.appendChild(tr);
+
+  });
+
+  wrap.appendChild(table);
+
+  box.appendChild(wrap);
+}
+
+document.getElementById("studentSearch")
+.addEventListener("input", renderStudentTable);
+
+document.getElementById("refreshResultsButton")
+.addEventListener("click", loadStudentResults);
+
+document.getElementById("backToStudents")
+.addEventListener("click", showStudentList);
+
+async function showStudentDetail(student) {
+
+  document.getElementById("studentListView")
+    .classList.add("hidden");
+
+  document.getElementById("studentDetailView")
+    .classList.remove("hidden");
+
+  document.getElementById("detailName").textContent =
+    student.full_name || student.email || "Unnamed student";
+
+  document.getElementById("detailSummary").textContent =
+    (student.email || "") + " | " +
+    (student.attempts ?? 0) + " attempts | Average: " +
+    (student.average_percent === null ||
+     student.average_percent === undefined
+      ? "–"
+      : Number(student.average_percent) + "%");
+
+  const box = document.getElementById("detailAttempts");
+
+  box.textContent = "Loading attempts...";
+
+  const { data, error } = await db.rpc(
+    "teacher_student_attempts",
+    { p_student_id: student.student_id }
+  );
+
+  if (error) {
+
+    box.textContent =
+      "Unable to load attempts: " + error.message;
+
+    return;
+  }
+
+  box.replaceChildren();
+
+  if (!data || data.length === 0) {
+
+    box.textContent =
+      "This student has not attempted any questions yet.";
+
+    return;
+  }
+
+  data.forEach(a => {
+
+    const card = document.createElement("div");
+    card.className = "question";
+
+    const title = document.createElement("h3");
+    title.textContent = a.question_title;
+
+    const meta = document.createElement("p");
+    meta.className = "muted";
+
+    const badge = document.createElement("span");
+    badge.className = "badge";
+
+    badge.textContent =
+      a.category === "homework" ? "Homework" : "Practice";
+
+    meta.append(
+      badge,
+      (a.question_topic || "") + " | Attempt " + a.attempt_number
+    );
+
+    const score = document.createElement("p");
+    score.className = "attempt-score";
+
+    if (a.score === null || a.score === undefined) {
+
+      score.textContent = "Not marked";
+      score.style.color = "#92400e";
+
+    } else {
+
+      const percent =
+        Number(a.max_score) > 0
+          ? Math.round(Number(a.score) / Number(a.max_score) * 100)
+          : 0;
+
+      score.textContent =
+        Number(a.score) + " / " + Number(a.max_score) +
+        "  (" + percent + "%)";
+    }
+
+    const answer = document.createElement("details");
+
+    const summary = document.createElement("summary");
+    summary.textContent = "View submitted answer";
+    summary.style.cursor = "pointer";
+
+    const text = document.createElement("div");
+    text.className = "answer-text";
+    text.textContent = a.answer_text || "";
+
+    answer.append(summary, text);
+
+    card.append(title, meta, score, answer);
+
+    box.appendChild(card);
+
+  });
+
 }
 
 // ==========================================
