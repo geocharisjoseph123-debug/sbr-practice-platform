@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -102,6 +101,28 @@ button.secondary { background: #64748b; }
   font-size: 25px;
   font-weight: bold;
   color: #2356a0;
+}
+
+.model-answer-button {
+  margin-top: 14px;
+}
+
+.model-answer {
+  background: #eef6ee;
+  border: 1px solid #b7dcb9;
+  padding: 18px;
+  border-radius: 8px;
+  margin-top: 14px;
+}
+
+.model-answer h3 {
+  color: #14532d;
+  margin-top: 0;
+}
+
+.model-answer-text {
+  white-space: pre-wrap;
+  line-height: 1.5;
 }
 
 footer {
@@ -379,7 +400,8 @@ function displayFeedback(container, feedback) {
 
   box.appendChild(note);
 
-  container.appendChild(box);
+  // Replace any earlier feedback so attempts do not stack up.
+  container.replaceChildren(box);
 }
 
 // ==========================================
@@ -708,6 +730,153 @@ async function loadQuestions() {
 
     status.className = "muted";
 
+    // Area where the AI feedback is shown.
+    const feedbackArea = document.createElement("div");
+
+    // ======================================
+    // MODEL ANSWER (hidden until marked)
+    // ======================================
+
+    const modelButton = document.createElement("button");
+
+    modelButton.textContent = "View Model Answer";
+    modelButton.className = "secondary model-answer-button hidden";
+
+    const modelArea = document.createElement("div");
+
+    let modelLoaded = false;
+
+    function showModelButton() {
+      modelButton.classList.remove("hidden");
+    }
+
+    // Asks Supabase whether this student has marked feedback for
+    // this question. The server makes the real decision; this only
+    // controls whether the button is visible.
+
+    async function checkModelAccess(showIfCheckUnavailable) {
+
+      try {
+
+        const { data: allowed, error: accessError } =
+          await db.rpc("can_view_model_answer", {
+            p_question_id: q.id
+          });
+
+        if (accessError) {
+
+          // The check function is missing or failed.
+          // get_model_answer still protects the answer on the server.
+          if (showIfCheckUnavailable) showModelButton();
+
+          return;
+        }
+
+        if (allowed === true) showModelButton();
+
+      } catch (_) {
+
+        if (showIfCheckUnavailable) showModelButton();
+
+      }
+    }
+
+    modelButton.addEventListener("click", async () => {
+
+      // After the first load, the button just shows/hides the answer.
+
+      if (modelLoaded) {
+
+        const nowHidden = modelArea.classList.toggle("hidden");
+
+        modelButton.textContent =
+          nowHidden ? "View Model Answer" : "Hide Model Answer";
+
+        return;
+      }
+
+      modelButton.disabled = true;
+
+      modelButton.textContent = "Loading model answer...";
+
+      try {
+
+        const { data: result, error: modelError } =
+          await db.rpc("get_model_answer", {
+            p_question_id: q.id
+          });
+
+        if (modelError) throw modelError;
+
+        const modelText =
+          Array.isArray(result) && result.length > 0
+            ? result[0].model_answer
+            : null;
+
+        if (!modelText) {
+
+          modelButton.textContent = "View Model Answer";
+
+          modelArea.replaceChildren();
+
+          const note = document.createElement("p");
+
+          note.className = "error";
+
+          note.textContent =
+            "The model answer is not available yet. It unlocks only after your answer has been marked and the feedback has been saved.";
+
+          modelArea.appendChild(note);
+
+          return;
+        }
+
+        const box = document.createElement("div");
+
+        box.className = "model-answer";
+
+        const heading = document.createElement("h3");
+
+        heading.textContent = "Model Answer";
+
+        const body = document.createElement("div");
+
+        body.className = "model-answer-text";
+
+        body.textContent = modelText;
+
+        box.append(heading, body);
+
+        modelArea.replaceChildren(box);
+
+        modelLoaded = true;
+
+        modelButton.textContent = "Hide Model Answer";
+
+      } catch (error) {
+
+        modelButton.textContent = "View Model Answer";
+
+        modelArea.replaceChildren();
+
+        const note = document.createElement("p");
+
+        note.className = "error";
+
+        note.textContent =
+          "Unable to load the model answer: " +
+          (error.message || "Something went wrong.");
+
+        modelArea.appendChild(note);
+
+      } finally {
+
+        modelButton.disabled = false;
+
+      }
+
+    });
+
     // ======================================
     // STUDENT: SUBMIT ANSWER
     // ======================================
@@ -864,7 +1033,12 @@ console.log("TOP LEVEL STRENGTHS:", markingData?.strengths);
           "AI marking completed for Attempt " +
           nextAttempt + ".";
 
-        displayFeedback(card, finalFeedback);
+        displayFeedback(feedbackArea, finalFeedback);
+
+        // Marking succeeded: ask the server whether the feedback
+        // was saved, and show the Model Answer button if so.
+
+        await checkModelAccess(true);
 
       } catch (error) {
 
@@ -888,10 +1062,18 @@ console.log("TOP LEVEL STRENGTHS:", markingData?.strengths);
       questionText,
       answer,
       submit,
-      status
+      status,
+      feedbackArea,
+      modelButton,
+      modelArea
     );
 
     questionsDiv.appendChild(card);
+
+    // For questions the student has already had marked
+    // (for example after refreshing the page).
+
+    checkModelAccess(false);
 
   });
 
@@ -1001,4 +1183,3 @@ checkExistingSession();
 
 </body>
 </html>
-```
