@@ -788,6 +788,9 @@ async function loadQuestions() {
               submission_id: submission.id
             }
           });
+        console.log("COMPLETE MARKING RESPONSE:", markingData);
+console.log("NESTED FEEDBACK:", markingData?.feedback);
+console.log("TOP LEVEL STRENGTHS:", markingData?.strengths);
 
         if (markingError) {
 
