@@ -41,13 +41,14 @@ main {
 
 h2 { color: #142b4a; }
 
-input, textarea {
+input, textarea, select {
   width: 100%;
   padding: 12px;
   margin: 8px 0 16px;
   border: 1px solid #cbd5e1;
   border-radius: 6px;
   font: inherit;
+  background: white;
 }
 
 textarea {
@@ -73,6 +74,7 @@ button {
 button:hover { background: #173f79; }
 button:disabled { opacity: 0.6; cursor: not-allowed; }
 button.secondary { background: #64748b; }
+button.danger { background: #b42318; }
 
 .question {
   border: 1px solid #e2e8f0;
@@ -125,6 +127,84 @@ button.secondary { background: #64748b; }
   line-height: 1.5;
 }
 
+/* ---------- Student navigation tabs ---------- */
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.tab {
+  background: white;
+  color: #142b4a;
+  border: 1px solid #cbd5e1;
+  padding: 11px 18px;
+}
+
+.tab:hover { background: #e8eef7; }
+
+.tab.active {
+  background: #142b4a;
+  color: white;
+  border-color: #142b4a;
+}
+
+/* ---------- Home cards ---------- */
+
+.home-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.home-card {
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 18px;
+  background: #f8fafc;
+}
+
+.home-card h3 { margin: 0 0 6px; color: #142b4a; }
+.home-card .count {
+  font-size: 28px;
+  font-weight: bold;
+  color: #2356a0;
+  margin: 4px 0 10px;
+}
+
+.steps li { margin-bottom: 8px; }
+
+.badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: bold;
+  background: #e2e8f0;
+  color: #334155;
+  margin-right: 6px;
+}
+
+.badge.due { background: #fef3c7; color: #92400e; }
+.badge.late { background: #fee2e2; color: #b42318; }
+
+/* ---------- Notes ---------- */
+
+.note-text {
+  white-space: pre-wrap;
+  line-height: 1.55;
+  margin-top: 12px;
+}
+
+.note-card summary {
+  cursor: pointer;
+  font-weight: bold;
+  color: #142b4a;
+}
+
 footer {
   text-align: center;
   color: #64748b;
@@ -164,6 +244,8 @@ footer {
     <button id="logoutButton" class="secondary">Logout</button>
   </div>
 
+  <!-- ================= TEACHER ================= -->
+
   <div id="teacherPanel" class="panel hidden">
     <h2>Add a New SBR Question</h2>
 
@@ -172,6 +254,17 @@ footer {
 
     <label>Topic</label>
     <input id="qTopic" placeholder="Example: Business combinations">
+
+    <label>Type</label>
+    <select id="qCategory">
+      <option value="practice">Practice question</option>
+      <option value="homework">Homework</option>
+    </select>
+
+    <div id="qDueWrap" class="hidden">
+      <label>Homework due date (optional)</label>
+      <input id="qDue" type="date">
+    </div>
 
     <label>Maximum marks</label>
     <input id="qMarks" type="number" min="1" placeholder="Example: 25">
@@ -202,12 +295,112 @@ footer {
     <hr>
     <h2>Manage Questions</h2>
     <div id="teacherQuestions">Loading questions...</div>
+
+    <hr>
+    <h2>Add a Study Note</h2>
+
+    <label>Note title</label>
+    <input id="nTitle" placeholder="Example: IFRS 3 – Quick revision">
+
+    <label>Topic</label>
+    <input id="nTopic" placeholder="Example: Business combinations">
+
+    <label>Note content</label>
+    <textarea id="nContent" placeholder="Type or paste your note here..."></textarea>
+
+    <label>Link (optional) – Google Drive, YouTube or any web link</label>
+    <input id="nLink" type="url" placeholder="https://...">
+
+    <label>
+      <input id="nPublish" type="checkbox">
+      Publish this note immediately
+    </label>
+
+    <br><br>
+    <button id="saveNoteButton">Save Note</button>
+    <p id="noteMessage" class="muted"></p>
+
+    <hr>
+    <h2>Manage Notes</h2>
+    <div id="teacherNotes">Loading notes...</div>
   </div>
 
-  <div id="studentQuestionsPanel" class="panel">
-    <h2>Available Questions</h2>
-    <p class="muted">Select a question and submit your answer.</p>
-    <div id="questions">Loading questions...</div>
+  <!-- ================= STUDENT ================= -->
+
+  <div id="studentArea">
+
+    <div class="tabs">
+      <button class="tab active" data-tab="home">Home</button>
+      <button class="tab" data-tab="practice">Practice Questions</button>
+      <button class="tab" data-tab="homework">Homework</button>
+      <button class="tab" data-tab="notes">Notes</button>
+    </div>
+
+    <div id="tab-home" class="panel">
+      <h2>Welcome to SBR Practice Academy</h2>
+      <p class="muted">Everything you need to prepare for ACCA Strategic Business Reporting, in one place.</p>
+
+      <ol class="steps">
+        <li>Choose a question from <strong>Practice Questions</strong> or <strong>Homework</strong>.</li>
+        <li>Write your answer and submit it.</li>
+        <li>Receive your AI marking report with marks, strengths and areas to improve.</li>
+        <li>Then view the model answer and compare it with your own.</li>
+      </ol>
+
+      <div class="home-cards">
+        <div class="home-card">
+          <h3>Practice Questions</h3>
+          <div class="count" id="homePracticeCount">–</div>
+          <p class="muted">Questions to build your exam technique.</p>
+          <button data-goto="practice">Start practising</button>
+        </div>
+
+        <div class="home-card">
+          <h3>Homework</h3>
+          <div class="count" id="homeHomeworkCount">–</div>
+          <p class="muted">Questions set by your teacher.</p>
+          <button data-goto="homework">View homework</button>
+        </div>
+
+        <div class="home-card">
+          <h3>Notes</h3>
+          <div class="count" id="homeNotesCount">–</div>
+          <p class="muted">Revision notes by topic.</p>
+          <button data-goto="notes">Read notes</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-practice" class="panel hidden">
+      <h2>Practice Questions</h2>
+      <p class="muted">Select a question and submit your answer.</p>
+
+      <label>Filter by topic</label>
+      <select id="practiceFilter">
+        <option value="">All topics</option>
+      </select>
+
+      <div id="questions">Loading questions...</div>
+    </div>
+
+    <div id="tab-homework" class="panel hidden">
+      <h2>Homework</h2>
+      <p class="muted">Questions set by your teacher. Check the due dates.</p>
+      <div id="homeworkList">Loading homework...</div>
+    </div>
+
+    <div id="tab-notes" class="panel hidden">
+      <h2>Notes</h2>
+      <p class="muted">Revision notes from your teacher.</p>
+
+      <label>Filter by topic</label>
+      <select id="notesFilter">
+        <option value="">All topics</option>
+      </select>
+
+      <div id="notesList">Loading notes...</div>
+    </div>
+
   </div>
 
 </section>
@@ -239,6 +432,8 @@ const loginPanel = document.getElementById("loginPanel");
 const dashboard = document.getElementById("dashboard");
 const message = document.getElementById("message");
 const questionsDiv = document.getElementById("questions");
+const homeworkDiv = document.getElementById("homeworkList");
+const notesDiv = document.getElementById("notesList");
 
 // ==========================================
 // MESSAGE FUNCTION
@@ -248,6 +443,98 @@ function showMessage(text, success = false) {
   message.textContent = text;
   message.className = success ? "success" : "";
 }
+
+// ==========================================
+// SMALL HELPERS
+// ==========================================
+
+// Only allow normal web links (blocks things like javascript:).
+function isSafeLink(value) {
+  return typeof value === "string" && /^https?:\/\//i.test(value.trim());
+}
+
+// Today's date as YYYY-MM-DD in the viewer's own time zone.
+function todayString() {
+  return new Date().toLocaleDateString("en-CA");
+}
+
+function formatDate(isoDate) {
+  const parts = String(isoDate).split("-");
+  if (parts.length !== 3) return String(isoDate);
+  const d = new Date(
+    Number(parts[0]), Number(parts[1]) - 1, Number(parts[2])
+  );
+  return d.toLocaleDateString("en-GB", {
+    day: "numeric", month: "short", year: "numeric"
+  });
+}
+
+// Fills a topic drop-down with the unique topics found.
+function fillTopicFilter(select, topics) {
+  select.replaceChildren();
+
+  const all = document.createElement("option");
+  all.value = "";
+  all.textContent = "All topics";
+  select.appendChild(all);
+
+  Array.from(new Set(topics))
+    .filter(t => t)
+    .sort((a, b) => a.localeCompare(b))
+    .forEach(topic => {
+      const option = document.createElement("option");
+      option.value = topic;
+      option.textContent = topic;
+      select.appendChild(option);
+    });
+}
+
+// ==========================================
+// STUDENT TABS
+// ==========================================
+
+function showTab(name) {
+
+  ["home", "practice", "homework", "notes"].forEach(tab => {
+
+    document.getElementById("tab-" + tab)
+      .classList.toggle("hidden", tab !== name);
+
+  });
+
+  document.querySelectorAll(".tab").forEach(button => {
+
+    button.classList.toggle(
+      "active",
+      button.dataset.tab === name
+    );
+
+  });
+
+}
+
+document.querySelectorAll(".tab").forEach(button => {
+  button.addEventListener("click", () => showTab(button.dataset.tab));
+});
+
+document.querySelectorAll("[data-goto]").forEach(button => {
+  button.addEventListener("click", () => showTab(button.dataset.goto));
+});
+
+// ==========================================
+// TEACHER FORM: SHOW DUE DATE FOR HOMEWORK
+// ==========================================
+
+document.getElementById("qCategory")
+.addEventListener("change", () => {
+
+  const isHomework =
+    document.getElementById("qCategory").value === "homework";
+
+  document.getElementById("qDueWrap")
+    .classList.toggle("hidden", !isHomework);
+
+});
 
 // ==========================================
 // NORMALISE AI FEEDBACK ARRAYS
@@ -435,10 +722,11 @@ async function loadDashboard(user) {
     document.getElementById("teacherPanel")
       .classList.remove("hidden");
 
-    document.getElementById("studentQuestionsPanel")
+    document.getElementById("studentArea")
       .classList.add("hidden");
 
     await loadTeacherQuestions();
+    await loadTeacherNotes();
 
     return;
   }
@@ -446,10 +734,13 @@ async function loadDashboard(user) {
   document.getElementById("teacherPanel")
     .classList.add("hidden");
 
-  document.getElementById("studentQuestionsPanel")
+  document.getElementById("studentArea")
     .classList.remove("hidden");
 
+  showTab("home");
+
   await loadQuestions();
+  await loadNotes();
 }
 
 // ==========================================
@@ -464,7 +755,7 @@ async function loadTeacherQuestions() {
 
   const { data, error } = await db
     .from("questions")
-    .select("id, title, topic, marks, is_published")
+    .select("id, title, topic, marks, is_published, category, due_date")
     .order("created_at", { ascending: false });
 
   if (error) {
@@ -495,8 +786,15 @@ async function loadTeacherQuestions() {
     const details = document.createElement("p");
     details.className = "muted";
 
+    const kind =
+      q.category === "homework" ? "Homework" : "Practice";
+
     details.textContent =
-      q.topic + " | " + q.marks + " marks | " +
+      q.topic + " | " + q.marks + " marks | " + kind +
+      (q.category === "homework" && q.due_date
+        ? " (due " + formatDate(q.due_date) + ")"
+        : "") +
+      " | " +
       (q.is_published ? "Published" : "Draft");
 
     const toggle = document.createElement("button");
@@ -546,6 +844,14 @@ document.getElementById("saveQuestionButton")
 
   const topic =
     document.getElementById("qTopic").value.trim();
+
+  const category =
+    document.getElementById("qCategory").value;
+
+  const dueDate =
+    category === "homework"
+      ? (document.getElementById("qDue").value || null)
+      : null;
 
   const marks =
     Number(document.getElementById("qMarks").value);
@@ -606,6 +912,8 @@ document.getElementById("saveQuestionButton")
           time_limit_minutes: time,
           question_text: questionText,
           is_published: publish,
+          category: category,
+          due_date: dueDate,
           created_by: user.id
         })
         .select("id")
@@ -641,7 +949,8 @@ document.getElementById("saveQuestionButton")
       "qTime",
       "qText",
       "qModel",
-      "qGuide"
+      "qGuide",
+      "qDue"
     ].forEach(id => {
 
       document.getElementById(id).value = "";
@@ -649,6 +958,9 @@ document.getElementById("saveQuestionButton")
     });
 
     document.getElementById("qPublish").checked = false;
+
+    document.getElementById("qCategory").value = "practice";
+    document.getElementById("qDueWrap").classList.add("hidden");
 
     await loadTeacherQuestions();
 
@@ -665,43 +977,184 @@ document.getElementById("saveQuestionButton")
 });
 
 // ==========================================
-// STUDENT: LOAD PUBLISHED QUESTIONS
+// TEACHER: SAVE NOTE
 // ==========================================
 
-async function loadQuestions() {
+document.getElementById("saveNoteButton")
+.addEventListener("click", async () => {
 
-  questionsDiv.textContent = "Loading questions...";
+  const msg = document.getElementById("noteMessage");
+
+  const button = document.getElementById("saveNoteButton");
+
+  const title = document.getElementById("nTitle").value.trim();
+  const topic = document.getElementById("nTopic").value.trim();
+  const content = document.getElementById("nContent").value.trim();
+  const link = document.getElementById("nLink").value.trim();
+  const publish = document.getElementById("nPublish").checked;
+
+  if (!title || !topic || !content) {
+
+    msg.textContent =
+      "Please enter a title, topic and note content.";
+
+    return;
+  }
+
+  if (link && !isSafeLink(link)) {
+
+    msg.textContent =
+      "The link must start with http:// or https://";
+
+    return;
+  }
+
+  button.disabled = true;
+
+  msg.textContent = "Saving note...";
+
+  try {
+
+    const { error } = await db
+      .from("notes")
+      .insert({
+        title,
+        topic,
+        content,
+        link_url: link || null,
+        is_published: publish
+      });
+
+    if (error) throw error;
+
+    msg.textContent = "Note saved successfully.";
+
+    ["nTitle", "nTopic", "nContent", "nLink"].forEach(id => {
+      document.getElementById(id).value = "";
+    });
+
+    document.getElementById("nPublish").checked = false;
+
+    await loadTeacherNotes();
+
+  } catch (error) {
+
+    msg.textContent = "Error: " + error.message;
+
+  } finally {
+
+    button.disabled = false;
+
+  }
+
+});
+
+// ==========================================
+// TEACHER: LOAD NOTES
+// ==========================================
+
+async function loadTeacherNotes() {
+
+  const list = document.getElementById("teacherNotes");
+
+  list.textContent = "Loading notes...";
 
   const { data, error } = await db
-    .from("questions")
-    .select(
-      "id, title, topic, question_text, marks, time_limit_minutes"
-    )
-    .eq("is_published", true)
+    .from("notes")
+    .select("id, title, topic, is_published")
     .order("created_at", { ascending: false });
 
   if (error) {
 
-    questionsDiv.textContent =
-      "Unable to load questions: " + error.message;
+    list.textContent = "Unable to load notes: " + error.message;
 
     return;
   }
 
-  questionsDiv.replaceChildren();
+  list.replaceChildren();
 
   if (!data || data.length === 0) {
 
-    questionsDiv.textContent =
-      "No questions have been published yet.";
+    list.textContent = "No notes added yet.";
 
     return;
   }
 
-  data.forEach(q => {
+  data.forEach(n => {
 
     const card = document.createElement("div");
     card.className = "question";
+
+    const title = document.createElement("h3");
+    title.textContent = n.title;
+
+    const details = document.createElement("p");
+    details.className = "muted";
+
+    details.textContent =
+      n.topic + " | " + (n.is_published ? "Published" : "Draft");
+
+    const toggle = document.createElement("button");
+
+    toggle.textContent = n.is_published ? "Unpublish" : "Publish";
+    toggle.className = "secondary";
+
+    toggle.addEventListener("click", async () => {
+
+      toggle.disabled = true;
+
+      const { error } = await db
+        .from("notes")
+        .update({ is_published: !n.is_published })
+        .eq("id", n.id);
+
+      if (error) {
+        alert("Update failed: " + error.message);
+      }
+
+      await loadTeacherNotes();
+    });
+
+    const remove = document.createElement("button");
+
+    remove.textContent = "Delete";
+    remove.className = "danger";
+    remove.style.marginLeft = "8px";
+
+    remove.addEventListener("click", async () => {
+
+      if (!confirm("Delete this note permanently?")) return;
+
+      remove.disabled = true;
+
+      const { error } = await db
+        .from("notes")
+        .delete()
+        .eq("id", n.id);
+
+      if (error) {
+        alert("Delete failed: " + error.message);
+      }
+
+      await loadTeacherNotes();
+    });
+
+    card.append(title, details, toggle, remove);
+
+    list.appendChild(card);
+
+  });
+}
+
+// ==========================================
+// STUDENT: BUILD ONE QUESTION CARD
+// ==========================================
+
+function buildQuestionCard(q) {
+
+    const card = document.createElement("div");
+    card.className = "question";
+    card.dataset.topic = q.topic || "";
 
     const title = document.createElement("h3");
     title.textContent = q.title;
@@ -712,6 +1165,26 @@ async function loadQuestions() {
     details.textContent =
       q.topic + " | " + q.marks + " marks | " +
       (q.time_limit_minutes || "Not set") + " minutes";
+
+    // Homework shows its due date.
+
+    let dueBadge = null;
+
+    if (q.category === "homework" && q.due_date) {
+
+      dueBadge = document.createElement("p");
+
+      const badge = document.createElement("span");
+
+      const isLate = q.due_date < todayString();
+
+      badge.className = "badge " + (isLate ? "late" : "due");
+
+      badge.textContent =
+        (isLate ? "Past due: " : "Due: ") + formatDate(q.due_date);
+
+      dueBadge.appendChild(badge);
+    }
 
     const questionText = document.createElement("p");
 
@@ -957,9 +1430,7 @@ async function loadQuestions() {
               submission_id: submission.id
             }
           });
-console.log("COMPLETE MARKING RESPONSE:", markingData);
-console.log("NESTED FEEDBACK:", markingData?.feedback);
-console.log("TOP LEVEL STRENGTHS:", markingData?.strengths);
+
         if (markingError) {
 
           let detail = markingError.message;
@@ -1056,9 +1527,11 @@ console.log("TOP LEVEL STRENGTHS:", markingData?.strengths);
 
     });
 
+    card.append(title, details);
+
+    if (dueBadge) card.appendChild(dueBadge);
+
     card.append(
-      title,
-      details,
       questionText,
       answer,
       submit,
@@ -1068,16 +1541,215 @@ console.log("TOP LEVEL STRENGTHS:", markingData?.strengths);
       modelArea
     );
 
-    questionsDiv.appendChild(card);
-
     // For questions the student has already had marked
     // (for example after refreshing the page).
 
     checkModelAccess(false);
 
+    return card;
+}
+
+// ==========================================
+// STUDENT: LOAD PUBLISHED QUESTIONS
+// ==========================================
+
+async function loadQuestions() {
+
+  questionsDiv.textContent = "Loading questions...";
+  homeworkDiv.textContent = "Loading homework...";
+
+  const { data, error } = await db
+    .from("questions")
+    .select(
+      "id, title, topic, question_text, marks, time_limit_minutes, category, due_date"
+    )
+    .eq("is_published", true)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+
+    questionsDiv.textContent =
+      "Unable to load questions: " + error.message;
+
+    homeworkDiv.textContent =
+      "Unable to load homework: " + error.message;
+
+    return;
+  }
+
+  questionsDiv.replaceChildren();
+  homeworkDiv.replaceChildren();
+
+  const all = data || [];
+
+  const practice = all.filter(q => q.category !== "homework");
+
+  // Homework: earliest due date first, no due date last.
+  const homework = all
+    .filter(q => q.category === "homework")
+    .sort((a, b) => {
+      if (a.due_date && b.due_date) {
+        return a.due_date.localeCompare(b.due_date);
+      }
+      if (a.due_date) return -1;
+      if (b.due_date) return 1;
+      return 0;
+    });
+
+  document.getElementById("homePracticeCount").textContent =
+    practice.length;
+
+  document.getElementById("homeHomeworkCount").textContent =
+    homework.length;
+
+  // Practice list and topic filter
+
+  if (practice.length === 0) {
+
+    questionsDiv.textContent =
+      "No practice questions have been published yet.";
+
+  } else {
+
+    practice.forEach(q => {
+      questionsDiv.appendChild(buildQuestionCard(q));
+    });
+
+  }
+
+  fillTopicFilter(
+    document.getElementById("practiceFilter"),
+    practice.map(q => q.topic)
+  );
+
+  // Homework list
+
+  if (homework.length === 0) {
+
+    homeworkDiv.textContent =
+      "No homework has been set yet.";
+
+  } else {
+
+    homework.forEach(q => {
+      homeworkDiv.appendChild(buildQuestionCard(q));
+    });
+
+  }
+
+}
+
+// Topic filter for practice questions. It only hides and shows
+// cards, so answers being typed are not lost.
+
+document.getElementById("practiceFilter")
+.addEventListener("change", () => {
+
+  const chosen = document.getElementById("practiceFilter").value;
+
+  questionsDiv.querySelectorAll(".question").forEach(card => {
+
+    card.classList.toggle(
+      "hidden",
+      chosen !== "" && card.dataset.topic !== chosen
+    );
+
+  });
+
+});
+
+// ==========================================
+// STUDENT: LOAD PUBLISHED NOTES
+// ==========================================
+
+async function loadNotes() {
+
+  notesDiv.textContent = "Loading notes...";
+
+  const { data, error } = await db
+    .from("notes")
+    .select("id, title, topic, content, link_url")
+    .eq("is_published", true)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+
+    notesDiv.textContent = "Unable to load notes: " + error.message;
+
+    return;
+  }
+
+  notesDiv.replaceChildren();
+
+  const notes = data || [];
+
+  document.getElementById("homeNotesCount").textContent =
+    notes.length;
+
+  fillTopicFilter(
+    document.getElementById("notesFilter"),
+    notes.map(n => n.topic)
+  );
+
+  if (notes.length === 0) {
+
+    notesDiv.textContent = "No notes have been published yet.";
+
+    return;
+  }
+
+  notes.forEach(n => {
+
+    const card = document.createElement("details");
+    card.className = "question note-card";
+    card.dataset.topic = n.topic || "";
+
+    const summary = document.createElement("summary");
+    summary.textContent = n.title + "  (" + n.topic + ")";
+
+    const text = document.createElement("div");
+    text.className = "note-text";
+    text.textContent = n.content;
+
+    card.append(summary, text);
+
+    if (isSafeLink(n.link_url)) {
+
+      const linkWrap = document.createElement("p");
+
+      const link = document.createElement("a");
+
+      link.href = n.link_url.trim();
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = "Open linked resource";
+
+      linkWrap.appendChild(link);
+
+      card.appendChild(linkWrap);
+    }
+
+    notesDiv.appendChild(card);
+
   });
 
 }
+
+document.getElementById("notesFilter")
+.addEventListener("change", () => {
+
+  const chosen = document.getElementById("notesFilter").value;
+
+  notesDiv.querySelectorAll(".note-card").forEach(card => {
+
+    card.classList.toggle(
+      "hidden",
+      chosen !== "" && card.dataset.topic !== chosen
+    );
+
+  });
+
+});
 
 // ==========================================
 // LOGIN
