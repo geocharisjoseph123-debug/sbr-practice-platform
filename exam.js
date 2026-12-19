@@ -5,6 +5,16 @@
 
 (function () {
   "use strict";
+  if (
+  !document.getElementById("studentArea") ||
+  !document.getElementById("teacherArea") ||
+  typeof window.showTab !== "function" ||
+  typeof window.showTeacherTab !== "function" ||
+  typeof db === "undefined"
+) {
+  console.warn("exam.js: the page is not ready, Mock Exams not loaded.");
+  return;
+}
 
   // ---------- small helpers ----------
 
