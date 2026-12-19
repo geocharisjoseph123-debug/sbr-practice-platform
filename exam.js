@@ -1,0 +1,1282 @@
+// =====================================================
+// exam.js  -  Mock Exams for SBR Practice Academy
+// Adds a "Mock Exams" tab for students and teachers.
+// =====================================================
+
+(function () {
+  "use strict";
+
+  // ---------- small helpers ----------
+
+  function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined && text !== null) node.textContent = text;
+    return node;
+  }
+
+  function fmtDateTime(iso) {
+    return new Date(iso).toLocaleString("en-GB", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit"
+    });
+  }
+
+  function pad(n) {
+    return String(n).padStart(2, "0");
+  }
+
+  function fmtClock(ms) {
+    const total = Math.max(0, Math.ceil(ms / 1000));
+    const h = Math.floor(total / 3600);
+    const m = Math.floor((total % 3600) / 60);
+    const s = total % 60;
+    return (h > 0 ? h + ":" + pad(m) : pad(m)) + ":" + pad(s);
+  }
+
+  function wordCount(text) {
+    const t = text.trim();
+    return t ? t.split(/\s+/).length : 0;
+  }
+
+  // ---------- styles ----------
+
+  const style = document.createElement("style");
+
+  style.textContent = `
+.panel.pink { border-top-color: #ec4899; }
+
+.exam-actions { margin-top: 12px; }
+
+.exam-modal-back {
+  position: fixed; inset: 0; background: #0f172acc; z-index: 9000;
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+}
+.exam-modal-back.hidden { display: none; }
+
+.exam-modal {
+  background: #fff; border-radius: 14px; max-width: 640px; width: 100%;
+  max-height: 90vh; overflow: auto; padding: 26px;
+}
+.exam-modal h2 { margin-top: 0; }
+.exam-modal ul { padding-left: 20px; line-height: 1.6; }
+
+#examOverlay {
+  position: fixed; inset: 0; z-index: 99999; background: #f8fafc;
+  overflow-y: auto; user-select: none; -webkit-user-select: none;
+  font-family: Arial, sans-serif; color: #1e293b;
+}
+
+#examOverlay textarea {
+  user-select: text; -webkit-user-select: text;
+  width: 100%; min-height: 240px; padding: 12px; margin: 8px 0 0;
+  border: 1px solid #cbd5e1; border-radius: 8px; font: inherit;
+}
+
+.exam-bar {
+  position: sticky; top: 0; z-index: 5;
+  background: linear-gradient(120deg, #4f46e5, #0ea5e9); color: #fff;
+  padding: 12px 5%; display: flex; justify-content: space-between;
+  align-items: center; gap: 16px; flex-wrap: wrap;
+}
+.exam-title { font-weight: bold; font-size: 18px; }
+.exam-save { font-size: 12px; color: #e0f2fe; }
+.exam-viol { font-size: 13px; }
+.exam-timer {
+  font-size: 30px; font-weight: bold; background: #ffffff26;
+  border-radius: 10px; padding: 4px 16px; font-variant-numeric: tabular-nums;
+}
+.exam-timer.low { background: #dc2626; }
+
+.exam-body { max-width: 900px; margin: 24px auto; padding: 0 16px 60px; }
+
+.exam-note {
+  background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 10px;
+  padding: 14px 16px; margin-bottom: 14px; line-height: 1.5;
+}
+.exam-note.rules { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+
+.exam-q {
+  background: #fff; border: 1px solid #e2e8f0; border-radius: 12px;
+  padding: 20px; margin: 16px 0;
+}
+.exam-q h3 { margin: 0 0 8px; color: #3730a3; }
+.exam-qtext { white-space: pre-wrap; line-height: 1.5; }
+.exam-count { font-size: 12px; color: #64748b; text-align: right; margin-top: 4px; }
+
+.exam-warn {
+  position: fixed; inset: 0; z-index: 100000; background: #7f1d1def;
+  display: flex; align-items: center; justify-content: center;
+  text-align: center; padding: 24px;
+}
+.exam-warn.hidden { display: none; }
+.exam-warn-box {
+  background: #fff; color: #1e293b; max-width: 520px; border-radius: 14px; padding: 28px;
+}
+
+.exam-toast {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+  background: #1e293b; color: #fff; padding: 10px 18px; border-radius: 8px;
+  z-index: 100001; font-size: 14px;
+}
+
+@media print { #examOverlay { display: none !important; } }
+`;
+
+  document.head.appendChild(style);
+
+  // ---------- add the tabs and panels ----------
+
+  const studentArea = document.getElementById("studentArea");
+  const teacherArea = document.getElementById("teacherArea");
+
+  // Student tab and panel
+
+  const studentTab = el("button", "tab", "Mock Exams");
+  studentTab.dataset.tab = "exams";
+  studentArea.querySelector(".tabs").appendChild(studentTab);
+
+  const studentPanel = el("div", "panel pink hidden");
+  studentPanel.id = "tab-exams";
+
+  studentPanel.appendChild(el("h2", "", "Mock Exams"));
+  studentPanel.appendChild(
+    el("p", "muted",
+      "Timed, supervised-style exams. You have one attempt at each exam.")
+  );
+
+  const studentBox = el("div");
+  studentBox.textContent = "Loading exams...";
+  studentPanel.appendChild(studentBox);
+
+  studentArea.appendChild(studentPanel);
+
+  studentTab.addEventListener("click", () => window.showTab("exams"));
+
+  // Teacher tab and panel
+
+  const teacherTab = el("button", "tab", "Mock Exams");
+  teacherTab.dataset.ttab = "exams";
+  teacherArea.querySelector(".tabs").appendChild(teacherTab);
+
+  const teacherPanel = el("div", "panel pink hidden");
+  teacherPanel.id = "teacherExamsPanel";
+
+  teacherArea.appendChild(teacherPanel);
+
+  teacherTab.addEventListener("click", () => window.showTeacherTab("exams"));
+
+  // Make the existing tab functions aware of the new panels
+
+  const baseShowTab = window.showTab;
+
+  window.showTab = function (name) {
+
+    baseShowTab(name);
+
+    studentPanel.classList.toggle("hidden", name !== "exams");
+
+    if (name === "exams") loadStudentExams();
+  };
+
+  const baseShowTeacherTab = window.showTeacherTab;
+
+  window.showTeacherTab = function (name) {
+
+    baseShowTeacherTab(name);
+
+    teacherPanel.classList.toggle("hidden", name !== "exams");
+
+    if (name === "exams") loadTeacherExams();
+  };
+
+  // =====================================================
+  // STUDENT: LIST OF EXAMS
+  // =====================================================
+
+  async function loadStudentExams() {
+
+    if (S.active) return;
+
+    studentBox.textContent = "Loading exams...";
+
+    const { data, error } = await db.rpc("list_my_exams");
+
+    if (error) {
+      studentBox.textContent =
+        "Unable to load exams: " + error.message;
+      return;
+    }
+
+    const rows = data || [];
+
+    studentBox.replaceChildren();
+
+    if (rows.length === 0) {
+      studentBox.textContent = "No mock exams have been scheduled yet.";
+      return;
+    }
+
+    const offset = Date.parse(rows[0].server_now) - Date.now();
+
+    rows.forEach(e => studentBox.appendChild(buildExamCard(e, Date.now() + offset)));
+  }
+
+  function buildExamCard(e, serverNow) {
+
+    const card = el("div", "question");
+
+    card.appendChild(el("h3", "", e.title));
+
+    card.appendChild(
+      el("p", "muted",
+        e.duration_minutes + " minutes  |  " +
+        e.question_count + " questions  |  " +
+        e.total_marks + " marks")
+    );
+
+    card.appendChild(
+      el("p", "muted",
+        "Opens: " + fmtDateTime(e.opens_at) +
+        "   Closes: " + fmtDateTime(e.closes_at))
+    );
+
+    const row = el("div", "exam-actions");
+
+    const opens = Date.parse(e.opens_at);
+    const closes = Date.parse(e.closes_at);
+
+    function badge(text, cls) {
+      const b = el("span", "badge " + cls, text);
+      row.appendChild(b);
+    }
+
+    if (e.attempt_status === "in_progress" &&
+        Date.parse(e.deadline_at) > serverNow) {
+
+      badge("In progress – timer is running", "due");
+
+      const resume = el("button", "", "Resume Exam");
+      resume.addEventListener("click", () => showRules(e, true));
+      row.appendChild(resume);
+
+    } else if (e.attempt_status) {
+
+      badge("Submitted", "good");
+
+      row.appendChild(
+        el("p", "muted",
+          "Your answers are submitted. Results will appear here after your teacher releases them.")
+      );
+
+    } else if (serverNow < opens) {
+
+      badge("Not open yet", "none");
+
+    } else if (serverNow >= closes) {
+
+      badge("Closed", "late");
+
+    } else {
+
+      badge("Open now", "good");
+
+      const start = el("button", "", "Start Exam");
+      start.addEventListener("click", () => showRules(e, false));
+      row.appendChild(start);
+    }
+
+    card.appendChild(row);
+
+    return card;
+  }
+
+  // =====================================================
+  // STUDENT: RULES DIALOG
+  // =====================================================
+
+  function showRules(e, resuming) {
+
+    const back = el("div", "exam-modal-back");
+    const box = el("div", "exam-modal");
+
+    box.appendChild(el("h2", "", e.title));
+
+    if (e.instructions) {
+      const instr = el("div", "exam-note", e.instructions);
+      instr.style.whiteSpace = "pre-wrap";
+      box.appendChild(instr);
+    }
+
+    box.appendChild(
+      el("p", "", resuming
+        ? "You are resuming an exam in progress. The timer has kept running."
+        : "You will have " + e.duration_minutes +
+          " minutes once you click Start. The timer cannot be paused.")
+    );
+
+    const rules = el("ul");
+
+    [
+      "The exam opens in full-screen mode. Stay in it for the whole exam.",
+      "Switching tabs or windows, or leaving full-screen, counts as a warning. At " +
+        e.max_violations + " warning(s) your exam is submitted automatically.",
+      "Copy, paste, right-click and printing are disabled. Type your own answers.",
+      "Your answers save automatically. When the timer reaches zero, your answers are submitted automatically.",
+      "Refreshing or closing the page does not stop the timer.",
+      "You have only one attempt."
+    ].forEach(text => rules.appendChild(el("li", "", text)));
+
+    box.appendChild(rules);
+
+    const msg = el("p", "error");
+
+    const go = el("button", "", resuming ? "Resume Exam" : "I understand – Start Exam");
+    const cancel = el("button", "secondary", "Cancel");
+    cancel.style.marginLeft = "8px";
+
+    cancel.addEventListener("click", () => back.remove());
+
+    go.addEventListener("click", async () => {
+
+      go.disabled = true;
+      msg.textContent = "";
+
+      // Full-screen must be requested straight from the click.
+
+      let fullscreenOk = false;
+
+      if (document.documentElement.requestFullscreen) {
+
+        try {
+          await document.documentElement.requestFullscreen();
+          fullscreenOk = true;
+        } catch (_) {
+          msg.textContent =
+            "Full-screen is required for the exam. Please allow it and try again.";
+          go.disabled = false;
+          return;
+        }
+      }
+
+      const { data, error } = await db.rpc("start_exam", {
+        p_exam_id: e.exam_id
+      });
+
+      if (error) {
+
+        msg.textContent = error.message;
+
+        go.disabled = false;
+
+        if (document.fullscreenElement) {
+          document.exitFullscreen().catch(() => {});
+        }
+
+        return;
+      }
+
+      back.remove();
+
+      startSession(data, fullscreenOk);
+    });
+
+    box.append(msg, go, cancel);
+
+    back.appendChild(box);
+
+    document.body.appendChild(back);
+  }
+
+  // =====================================================
+  // STUDENT: THE EXAM SCREEN
+  // =====================================================
+
+  const S = { active: null };
+
+  function showToast(text) {
+
+    const old = document.querySelector(".exam-toast");
+    if (old) old.remove();
+
+    const toast = el("div", "exam-toast", text);
+
+    document.body.appendChild(toast);
+
+    setTimeout(() => toast.remove(), 2500);
+  }
+
+  function addGuard(ctx, target, type, handler, options) {
+    target.addEventListener(type, handler, options);
+    ctx.guards.push([target, type, handler, options]);
+  }
+
+  function removeGuards(ctx) {
+    ctx.guards.forEach(([target, type, handler, options]) =>
+      target.removeEventListener(type, handler, options)
+    );
+    ctx.guards = [];
+  }
+
+  function startSession(data, fullscreenOk) {
+
+    const overlay = el("div");
+    overlay.id = "examOverlay";
+
+    const ctx = {
+      overlay: overlay,
+      attemptId: data.attempt_id,
+      maxViolations: data.max_violations,
+      violations: data.violations || 0,
+      endPerf:
+        performance.now() +
+        (Date.parse(data.deadline_at) - Date.parse(data.server_now)),
+      fullscreenRequired: fullscreenOk,
+      areas: new Map(),
+      dirty: new Set(),
+      guards: [],
+      finished: false,
+      leaveOpen: false,
+      saveChain: Promise.resolve(true),
+      debounce: null,
+      timerId: null,
+      saveTimerId: null
+    };
+
+    S.active = ctx;
+
+    // ----- top bar -----
+
+    const bar = el("div", "exam-bar");
+
+    const left = el("div");
+    left.appendChild(el("div", "exam-title", data.title));
+
+    ctx.note = el("div", "exam-save", "Answers save automatically");
+    left.appendChild(ctx.note);
+
+    ctx.violBox = el("div", "exam-viol");
+
+    ctx.timer = el("div", "exam-timer", "--:--");
+
+    bar.append(left, ctx.violBox, ctx.timer);
+
+    // ----- body -----
+
+    const body = el("div", "exam-body");
+
+    if (data.instructions) {
+      const instr = el("div", "exam-note", data.instructions);
+      instr.style.whiteSpace = "pre-wrap";
+      body.appendChild(instr);
+    }
+
+    body.appendChild(
+      el("div", "exam-note rules",
+        "Stay on this screen. Leaving it is recorded as a warning, and at " +
+        data.max_violations +
+        " warning(s) the exam is submitted automatically. Copy and paste are disabled.")
+    );
+
+    const saved = new Map();
+
+    (data.answers || []).forEach(a => saved.set(a.question_id, a.answer_text));
+
+    (data.questions || []).forEach((q, index) => {
+
+      const card = el("div", "exam-q");
+
+      card.appendChild(
+        el("h3", "", "Question " + (index + 1) + "  (" + q.marks + " marks)")
+      );
+
+      card.appendChild(el("div", "exam-qtext", q.question_text));
+
+      const area = document.createElement("textarea");
+
+      area.placeholder = "Type your answer here...";
+      area.spellcheck = false;
+      area.autocomplete = "off";
+      area.value = saved.get(q.id) || "";
+
+      const count = el("div", "exam-count",
+        wordCount(area.value) + " words");
+
+      area.addEventListener("input", () => {
+
+        count.textContent = wordCount(area.value) + " words";
+
+        ctx.dirty.add(q.id);
+
+        ctx.note.textContent = "Unsaved changes...";
+
+        clearTimeout(ctx.debounce);
+
+        ctx.debounce = setTimeout(saveDirty, 1500);
+      });
+
+      ctx.areas.set(q.id, area);
+
+      card.append(area, count);
+
+      body.appendChild(card);
+    });
+
+    // ----- submit button (with in-page confirmation) -----
+
+    const submitRow = el("div");
+
+    const submitBtn = el("button", "", "Submit Exam");
+
+    submitBtn.addEventListener("click", () => {
+
+      submitRow.replaceChildren();
+
+      submitRow.appendChild(
+        el("p", "", "Submit now? You cannot change your answers afterwards.")
+      );
+
+      const yes = el("button", "", "Yes, submit my exam");
+      const no = el("button", "secondary", "Go back");
+      no.style.marginLeft = "8px";
+
+      yes.addEventListener("click", () => finishExam("manual"));
+
+      no.addEventListener("click", () => {
+        submitRow.replaceChildren(submitBtn);
+      });
+
+      submitRow.append(yes, no);
+    });
+
+    submitRow.appendChild(submitBtn);
+
+    body.appendChild(submitRow);
+
+    // ----- warning layer -----
+
+    ctx.warn = el("div", "exam-warn hidden");
+
+    const warnBox = el("div", "exam-warn-box");
+
+    ctx.warnTitle = el("h2", "", "Warning");
+    ctx.warnText = el("p", "");
+    ctx.warnButton = el("button", "", "Return to exam");
+
+    ctx.warnButton.addEventListener("click", returnToExam);
+
+    warnBox.append(ctx.warnTitle, ctx.warnText, ctx.warnButton);
+
+    ctx.warn.appendChild(warnBox);
+
+    overlay.append(bar, body, ctx.warn);
+
+    document.body.appendChild(overlay);
+
+    document.body.style.overflow = "hidden";
+
+    updateViolations(ctx);
+
+    installGuards(ctx);
+
+    tick();
+
+    ctx.timerId = setInterval(tick, 250);
+
+    ctx.saveTimerId = setInterval(saveDirty, 15000);
+  }
+
+  function updateViolations(ctx) {
+
+    ctx.violBox.textContent =
+      "Warnings: " + ctx.violations + " of " + ctx.maxViolations +
+      "  (exam is submitted at " + ctx.maxViolations + ")";
+  }
+
+  function tick() {
+
+    const ctx = S.active;
+
+    if (!ctx || ctx.finished) return;
+
+    const left = ctx.endPerf - performance.now();
+
+    ctx.timer.textContent = fmtClock(left);
+
+    ctx.timer.classList.toggle("low", left < 5 * 60 * 1000);
+
+    if (left <= 0) finishExam("time_expired");
+  }
+
+  // ----- saving -----
+
+  function saveDirty() {
+
+    const ctx = S.active;
+
+    if (!ctx) return Promise.resolve(true);
+
+    ctx.saveChain = ctx.saveChain.then(() => doSave(ctx));
+
+    return ctx.saveChain;
+  }
+
+  async function doSave(ctx) {
+
+    const ids = Array.from(ctx.dirty);
+
+    if (ids.length === 0) return true;
+
+    ctx.note.textContent = "Saving...";
+
+    let ok = true;
+
+    for (const id of ids) {
+
+      const value = ctx.areas.get(id).value;
+
+      const { error } = await db.rpc("save_exam_answer", {
+        p_attempt_id: ctx.attemptId,
+        p_question_id: id,
+        p_answer: value
+      });
+
+      if (error) {
+
+        ok = false;
+
+        if (/time has ended/i.test(error.message) && !ctx.finished) {
+          finishExam("server_closed");
+        }
+
+        break;
+      }
+
+      if (ctx.areas.get(id).value === value) ctx.dirty.delete(id);
+    }
+
+    ctx.note.textContent = ok
+      ? "All answers saved at " + new Date().toLocaleTimeString()
+      : "Could not save – check your internet connection";
+
+    return ok;
+  }
+
+  // ----- security guards -----
+
+  function installGuards(ctx) {
+
+    const block = (e) => {
+      e.preventDefault();
+      showToast("This action is disabled during the exam.");
+    };
+
+    ["copy", "cut", "paste", "contextmenu", "drop", "dragstart"].forEach(type =>
+      addGuard(ctx, ctx.overlay, type, block, true)
+    );
+
+    addGuard(ctx, ctx.overlay, "beforeinput", (e) => {
+
+      if (/^insertFrom(Paste|Drop|Yank)/.test(e.inputType || "")) {
+        e.preventDefault();
+        showToast("Pasting is disabled during the exam.");
+      }
+
+    }, true);
+
+    addGuard(ctx, document, "keydown", (e) => {
+
+      const key = (e.key || "").toLowerCase();
+      const mod = e.ctrlKey || e.metaKey;
+
+      const blocked =
+        e.key === "F12" ||
+        (mod && ["c", "v", "x", "p", "s", "u"].includes(key)) ||
+        (mod && e.shiftKey && ["i", "j", "c"].includes(key));
+
+      if (blocked) {
+        e.preventDefault();
+        showToast("This shortcut is disabled during the exam.");
+      }
+
+    }, true);
+
+    addGuard(ctx, document, "visibilitychange", () => {
+      if (document.hidden) registerLeave("tab_hidden");
+    });
+
+    addGuard(ctx, window, "blur", () => registerLeave("window_blur"));
+
+    addGuard(ctx, document, "fullscreenchange", () => {
+      if (ctx.fullscreenRequired && !document.fullscreenElement) {
+        registerLeave("fullscreen_exit");
+      }
+    });
+
+    addGuard(ctx, window, "beforeunload", (e) => {
+      e.preventDefault();
+      e.returnValue = "";
+    });
+  }
+
+  async function registerLeave(kind) {
+
+    const ctx = S.active;
+
+    if (!ctx || ctx.finished || ctx.leaveOpen) return;
+
+    ctx.leaveOpen = true;
+
+    ctx.warnTitle.textContent = "Please wait...";
+    ctx.warnText.textContent = "Recording this warning.";
+    ctx.warnButton.disabled = true;
+    ctx.warn.classList.remove("hidden");
+
+    // Save what the student has typed before anything else.
+    await saveDirty();
+
+    const { data, error } = await db.rpc("log_exam_violation", {
+      p_attempt_id: ctx.attemptId,
+      p_kind: kind
+    });
+
+    if (ctx.finished) return;
+
+    if (!error && data) {
+
+      ctx.violations = data.violations;
+
+      updateViolations(ctx);
+
+      if (data.status !== "in_progress") {
+        finishExam("violations");
+        return;
+      }
+    }
+
+    ctx.warnTitle.textContent = "Warning " + ctx.violations +
+      " of " + ctx.maxViolations;
+
+    ctx.warnText.textContent =
+      "You left the exam screen. This has been recorded. " +
+      "At " + ctx.maxViolations +
+      " warning(s) your exam is submitted automatically. " +
+      "The timer is still running.";
+
+    ctx.warnButton.disabled = false;
+  }
+
+  async function returnToExam() {
+
+    const ctx = S.active;
+
+    if (!ctx || ctx.finished) return;
+
+    if (ctx.fullscreenRequired && !document.fullscreenElement) {
+
+      try {
+        await document.documentElement.requestFullscreen();
+      } catch (_) {
+        ctx.warnText.textContent =
+          "Full-screen is required. Please allow full-screen and click the button again.";
+        return;
+      }
+    }
+
+    if (document.hidden) return;
+
+    ctx.warn.classList.add("hidden");
+
+    ctx.leaveOpen = false;
+  }
+
+  // ----- finishing the exam -----
+
+  async function finishExam(reason) {
+
+    const ctx = S.active;
+
+    if (!ctx || ctx.finished) return;
+
+    ctx.finished = true;
+
+    clearInterval(ctx.timerId);
+    clearInterval(ctx.saveTimerId);
+    clearTimeout(ctx.debounce);
+
+    ctx.areas.forEach(area => { area.disabled = true; });
+
+    ctx.warn.classList.add("hidden");
+
+    removeGuards(ctx);
+
+    ctx.note.textContent = "Submitting your exam...";
+
+    let saved = true;
+
+    // If the server already closed the exam, there is nothing left to save.
+    if (reason !== "server_closed" && reason !== "violations") {
+      saved = await saveDirty();
+    }
+
+    let submitted = true;
+
+    if (reason !== "violations") {
+
+      const { error } = await db.rpc("submit_exam", {
+        p_attempt_id: ctx.attemptId,
+        p_reason: reason
+      });
+
+      submitted = !error;
+    }
+
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
+    }
+
+    showFinished(ctx, reason, saved, submitted);
+  }
+
+  function showFinished(ctx, reason, saved, submitted) {
+
+    ctx.overlay.replaceChildren();
+
+    const box = el("div", "exam-body");
+
+    const card = el("div", "exam-q");
+
+    let title = "Your exam has been submitted";
+    let text = "Thank you. Your answers have been recorded. " +
+               "Your results will appear in Mock Exams after your teacher releases them.";
+
+    if (reason === "time_expired") {
+      title = "Time is up – exam submitted";
+      text = "The timer reached zero and your saved answers were submitted automatically. " +
+             "Your results will appear after your teacher releases them.";
+    }
+
+    if (reason === "violations") {
+      title = "Exam submitted automatically";
+      text = "You left the exam screen too many times, so the exam was submitted " +
+             "automatically with the answers you had saved. Your teacher can see this.";
+    }
+
+    if (!saved || !submitted) {
+      text += " Note: there was a connection problem at the end. Your saved answers " +
+              "are safe, and the server will submit them automatically at the deadline.";
+    }
+
+    card.append(el("h2", "", title), el("p", "", text));
+
+    const done = el("button", "", "Back to Mock Exams");
+
+    done.addEventListener("click", () => {
+
+      ctx.overlay.remove();
+
+      document.body.style.overflow = "";
+
+      S.active = null;
+
+      loadStudentExams();
+    });
+
+    card.appendChild(done);
+
+    box.appendChild(card);
+
+    ctx.overlay.appendChild(box);
+  }
+
+  // =====================================================
+  // TEACHER: CREATE AND MANAGE EXAMS
+  // =====================================================
+
+  const tHead = el("div", "section-head");
+
+  tHead.appendChild(el("h2", "", "Mock Exams"));
+
+  const tToggle = el("button", "", "+ Create Mock Exam");
+
+  tHead.appendChild(tToggle);
+
+  const tMessage = el("p", "muted");
+
+  const tForm = el("div", "form-box hidden");
+
+  function field(labelText, input) {
+    tForm.append(el("label", "", labelText), input);
+  }
+
+  tForm.appendChild(el("h3", "", "Create a Mock Exam"));
+
+  const fTitle = el("input");
+  fTitle.placeholder = "Example: SBR Mock Exam 1";
+  field("Exam title", fTitle);
+
+  const fInstr = el("textarea");
+  fInstr.style.minHeight = "90px";
+  fInstr.placeholder = "Instructions shown to students (optional)";
+  field("Instructions", fInstr);
+
+  const fDuration = el("input");
+  fDuration.type = "number";
+  fDuration.min = "1";
+  fDuration.max = "360";
+  fDuration.placeholder = "Example: 90";
+  field("Duration (minutes)", fDuration);
+
+  const fOpens = el("input");
+  fOpens.type = "datetime-local";
+  field("Opens at", fOpens);
+
+  const fCloses = el("input");
+  fCloses.type = "datetime-local";
+  field("Closes at (students cannot start after this)", fCloses);
+
+  const fViol = document.createElement("select");
+
+  [1, 2, 3, 4, 5].forEach(n => {
+    const opt = el("option", "", n === 1
+      ? "1 – submit the first time a student leaves the screen"
+      : n + " – submit at the " + n + "th time a student leaves the screen");
+    opt.value = String(n);
+    if (n === 2) opt.selected = true;
+    fViol.appendChild(opt);
+  });
+
+  field("Warnings allowed before auto-submit", fViol);
+
+  tForm.appendChild(el("h3", "", "Questions"));
+
+  const blocksBox = el("div");
+
+  tForm.appendChild(blocksBox);
+
+  const blocks = [];
+
+  function renumber() {
+    blocks.forEach((b, i) => {
+      b.heading.textContent = "Question " + (i + 1);
+    });
+  }
+
+  function addBlock() {
+
+    const wrap = el("div", "question");
+
+    const heading = el("h3", "", "Question");
+
+    const text = document.createElement("textarea");
+    text.placeholder = "Question text";
+
+    const marks = el("input");
+    marks.type = "number";
+    marks.min = "1";
+    marks.placeholder = "Marks, for example 25";
+
+    const model = document.createElement("textarea");
+    model.placeholder = "Model answer";
+
+    const guide = document.createElement("textarea");
+    guide.placeholder = "Marking guide (points and mark allocation)";
+
+    const remove = el("button", "danger", "Remove question");
+
+    const block = { wrap, heading, text, marks, model, guide };
+
+    remove.addEventListener("click", () => {
+
+      if (blocks.length === 1) {
+        tMessage.className = "error";
+        tMessage.textContent = "An exam needs at least one question.";
+        return;
+      }
+
+      blocks.splice(blocks.indexOf(block), 1);
+
+      wrap.remove();
+
+      renumber();
+    });
+
+    wrap.append(
+      heading,
+      el("label", "", "Question text"), text,
+      el("label", "", "Marks"), marks,
+      el("label", "", "Model answer"), model,
+      el("label", "", "Marking guide"), guide,
+      remove
+    );
+
+    blocks.push(block);
+
+    blocksBox.appendChild(wrap);
+
+    renumber();
+  }
+
+  const addBlockButton = el("button", "secondary", "+ Add another question");
+
+  addBlockButton.addEventListener("click", addBlock);
+
+  tForm.appendChild(addBlockButton);
+
+  const publishLabel = el("label");
+
+  const fPublish = el("input");
+  fPublish.type = "checkbox";
+
+  publishLabel.append(fPublish, " Publish this exam so students can see it");
+
+  tForm.append(el("br"), publishLabel, el("br"), el("br"));
+
+  const saveButton = el("button", "", "Save Exam");
+
+  tForm.appendChild(saveButton);
+
+  const tList = el("div");
+
+  tList.textContent = "Loading exams...";
+
+  teacherPanel.append(
+    tHead,
+    tMessage,
+    tForm,
+    el("h3", "", "All Mock Exams"),
+    tList
+  );
+
+  tToggle.addEventListener("click", () => {
+
+    const nowHidden = tForm.classList.toggle("hidden");
+
+    tToggle.textContent = nowHidden ? "+ Create Mock Exam" : "Close form";
+
+    if (!nowHidden && blocks.length === 0) addBlock();
+  });
+
+  function resetForm() {
+
+    fTitle.value = "";
+    fInstr.value = "";
+    fDuration.value = "";
+    fOpens.value = "";
+    fCloses.value = "";
+    fViol.value = "2";
+    fPublish.checked = false;
+
+    blocks.length = 0;
+
+    blocksBox.replaceChildren();
+
+    addBlock();
+  }
+
+  saveButton.addEventListener("click", async () => {
+
+    function fail(text) {
+      tMessage.className = "error";
+      tMessage.textContent = text;
+    }
+
+    const title = fTitle.value.trim();
+    const duration = Number(fDuration.value);
+
+    if (!title) return fail("Please enter an exam title.");
+
+    if (!duration || duration < 1 || duration > 360) {
+      return fail("Duration must be between 1 and 360 minutes.");
+    }
+
+    if (!fOpens.value || !fCloses.value) {
+      return fail("Please set when the exam opens and closes.");
+    }
+
+    const opens = new Date(fOpens.value);
+    const closes = new Date(fCloses.value);
+
+    if (!(closes > opens)) {
+      return fail("The closing time must be after the opening time.");
+    }
+
+    const questionRows = [];
+
+    for (let i = 0; i < blocks.length; i++) {
+
+      const b = blocks[i];
+
+      const marks = Number(b.marks.value);
+
+      if (
+        !b.text.value.trim() ||
+        !b.model.value.trim() ||
+        !b.guide.value.trim() ||
+        !marks || marks < 1
+      ) {
+        return fail(
+          "Question " + (i + 1) +
+          " needs the question text, marks, model answer and marking guide."
+        );
+      }
+
+      questionRows.push({
+        sort_order: i + 1,
+        question_text: b.text.value.trim(),
+        marks: marks,
+        model_answer: b.model.value.trim(),
+        marking_guide: b.guide.value.trim()
+      });
+    }
+
+    saveButton.disabled = true;
+
+    tMessage.className = "muted";
+    tMessage.textContent = "Saving exam...";
+
+    try {
+
+      const { data: exam, error: examError } = await db
+        .from("exams")
+        .insert({
+          title: title,
+          instructions: fInstr.value.trim() || null,
+          duration_minutes: duration,
+          opens_at: opens.toISOString(),
+          closes_at: closes.toISOString(),
+          max_violations: Number(fViol.value),
+          is_published: fPublish.checked
+        })
+        .select("id")
+        .single();
+
+      if (examError) throw examError;
+
+      const rows = questionRows.map(r => ({ ...r, exam_id: exam.id }));
+
+      const { error: qError } = await db
+        .from("exam_questions")
+        .insert(rows);
+
+      if (qError) {
+
+        await db.from("exams").delete().eq("id", exam.id);
+
+        throw qError;
+      }
+
+      tMessage.className = "success";
+      tMessage.textContent = "Mock exam saved successfully.";
+
+      resetForm();
+
+      tForm.classList.add("hidden");
+      tToggle.textContent = "+ Create Mock Exam";
+
+      await loadTeacherExams();
+
+    } catch (error) {
+
+      fail("Error: " + error.message);
+
+    } finally {
+
+      saveButton.disabled = false;
+    }
+  });
+
+  async function loadTeacherExams() {
+
+    tList.textContent = "Loading exams...";
+
+    const { data, error } = await db
+      .from("exams")
+      .select(
+        "id, title, duration_minutes, opens_at, closes_at, " +
+        "max_violations, is_published, exam_questions(id, marks)"
+      )
+      .order("opens_at", { ascending: false });
+
+    if (error) {
+      tList.textContent = "Unable to load exams: " + error.message;
+      return;
+    }
+
+    tList.replaceChildren();
+
+    if (!data || data.length === 0) {
+      tList.textContent = "No mock exams created yet.";
+      return;
+    }
+
+    data.forEach(e => {
+
+      const questions = e.exam_questions || [];
+
+      const totalMarks = questions.reduce((sum, q) => sum + q.marks, 0);
+
+      const card = el("div", "question");
+
+      card.appendChild(el("h3", "", e.title));
+
+      card.appendChild(
+        el("p", "muted",
+          e.duration_minutes + " minutes  |  " +
+          questions.length + " questions  |  " +
+          totalMarks + " marks  |  Auto-submit at warning " +
+          e.max_violations)
+      );
+
+      card.appendChild(
+        el("p", "muted",
+          "Opens: " + fmtDateTime(e.opens_at) +
+          "   Closes: " + fmtDateTime(e.closes_at) +
+          "   |   " + (e.is_published ? "Published" : "Draft"))
+      );
+
+      const toggle = el("button", "secondary",
+        e.is_published ? "Unpublish" : "Publish");
+
+      toggle.addEventListener("click", async () => {
+
+        toggle.disabled = true;
+
+        const { error } = await db
+          .from("exams")
+          .update({ is_published: !e.is_published })
+          .eq("id", e.id);
+
+        if (error) alert("Update failed: " + error.message);
+
+        await loadTeacherExams();
+      });
+
+      const remove = el("button", "danger", "Delete");
+      remove.style.marginLeft = "8px";
+
+      remove.addEventListener("click", async () => {
+
+        if (!confirm(
+          "Delete this exam permanently? Any student attempts and answers will be deleted too."
+        )) return;
+
+        remove.disabled = true;
+
+        const { error } = await db.from("exams").delete().eq("id", e.id);
+
+        if (error) alert("Delete failed: " + error.message);
+
+        await loadTeacherExams();
+      });
+
+      card.append(toggle, remove);
+
+      tList.appendChild(card);
+    });
+  }
+
+})();
