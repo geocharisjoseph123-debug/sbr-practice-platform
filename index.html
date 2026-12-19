@@ -7,127 +7,160 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
+:root {
+  --indigo: #4f46e5;
+  --indigo-dark: #3730a3;
+  --sky: #0ea5e9;
+  --teal: #14b8a6;
+  --orange: #f97316;
+  --green: #16a34a;
+  --purple: #9333ea;
+  --pink: #ec4899;
+  --ink: #1e293b;
+  --muted: #64748b;
+  --line: #e2e8f0;
+}
+
 * { box-sizing: border-box; }
 
 body {
   margin: 0;
-  background: #f3f5f9;
-  color: #172033;
+  background: #eef2ff;
+  color: var(--ink);
   font-family: Arial, sans-serif;
 }
 
+/* ---------- Header ---------- */
+
 header {
-  background: #142b4a;
+  background: linear-gradient(120deg, #4f46e5 0%, #0ea5e9 60%, #14b8a6 100%);
   color: white;
-  padding: 22px 7%;
+  padding: 26px 7%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
 }
 
-header h1 { margin: 0; font-size: 25px; }
-header p { margin: 6px 0 0; color: #cbd5e1; }
+header h1 { margin: 0; font-size: 27px; }
+header p { margin: 6px 0 0; color: #e0f2fe; }
+
+.faculty-badge {
+  background: #ffffff26;
+  border: 1px solid #ffffff55;
+  border-radius: 12px;
+  padding: 10px 18px;
+  text-align: right;
+}
+
+.faculty-badge .name { font-weight: bold; font-size: 17px; }
+.faculty-badge .role { font-size: 13px; color: #e0f2fe; letter-spacing: 0.5px; }
 
 main {
-  max-width: 850px;
-  margin: 40px auto;
+  max-width: 900px;
+  margin: 32px auto;
   padding: 20px;
 }
 
 .panel {
   background: white;
   padding: 28px;
-  border-radius: 12px;
-  box-shadow: 0 4px 18px #0000000c;
+  border-radius: 14px;
+  box-shadow: 0 6px 22px #4f46e51a;
   margin-bottom: 20px;
+  border-top: 5px solid var(--indigo);
 }
 
-h2 { color: #142b4a; }
+.panel.blue   { border-top-color: var(--sky); }
+.panel.orange { border-top-color: var(--orange); }
+.panel.green  { border-top-color: var(--green); }
+.panel.purple { border-top-color: var(--purple); }
+
+h2 { color: var(--indigo-dark); }
 
 input, textarea, select {
   width: 100%;
   padding: 12px;
   margin: 8px 0 16px;
   border: 1px solid #cbd5e1;
-  border-radius: 6px;
+  border-radius: 8px;
   font: inherit;
   background: white;
 }
 
-textarea {
-  min-height: 180px;
-  resize: vertical;
+input:focus, textarea:focus, select:focus {
+  outline: 2px solid #a5b4fc;
+  border-color: var(--indigo);
 }
 
-input[type="checkbox"] {
-  width: auto;
-  margin: 8px;
-}
+textarea { min-height: 180px; resize: vertical; }
+
+input[type="checkbox"] { width: auto; margin: 8px; }
 
 button {
-  background: #2356a0;
+  background: linear-gradient(135deg, #4f46e5, #6366f1);
   color: white;
   border: 0;
   padding: 12px 20px;
-  border-radius: 6px;
+  border-radius: 8px;
   cursor: pointer;
   font-size: 15px;
 }
 
-button:hover { background: #173f79; }
+button:hover { background: linear-gradient(135deg, #3730a3, #4f46e5); }
 button:disabled { opacity: 0.6; cursor: not-allowed; }
 button.secondary { background: #64748b; }
-button.danger { background: #b42318; }
+button.secondary:hover { background: #475569; }
+button.danger { background: #dc2626; }
+button.danger:hover { background: #b91c1c; }
 
 .question {
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--line);
   padding: 20px;
-  border-radius: 9px;
+  border-radius: 10px;
   margin: 15px 0;
+  background: #fcfcff;
 }
 
-.muted { color: #64748b; font-size: 14px; }
+.muted { color: var(--muted); font-size: 14px; }
 .hidden { display: none; }
 .success { color: #16803c !important; }
 .error { color: #b42318 !important; }
 
 .feedback {
-  background: #f1f5f9;
+  background: #eef2ff;
+  border-left: 5px solid var(--indigo);
   padding: 18px;
   border-radius: 8px;
   margin-top: 18px;
 }
 
-.feedback h3 { color: #142b4a; }
+.feedback h3 { color: var(--indigo-dark); }
 .feedback ul { padding-left: 22px; }
 .feedback li { margin-bottom: 8px; }
 
 .score {
-  font-size: 25px;
+  font-size: 27px;
   font-weight: bold;
-  color: #2356a0;
+  color: var(--indigo);
 }
 
-.model-answer-button {
-  margin-top: 14px;
-}
+.model-answer-button { margin-top: 14px; }
 
 .model-answer {
-  background: #eef6ee;
-  border: 1px solid #b7dcb9;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
   padding: 18px;
   border-radius: 8px;
   margin-top: 14px;
 }
 
-.model-answer h3 {
-  color: #14532d;
-  margin-top: 0;
-}
+.model-answer h3 { color: #065f46; margin-top: 0; }
 
-.model-answer-text {
-  white-space: pre-wrap;
-  line-height: 1.5;
-}
+.model-answer-text { white-space: pre-wrap; line-height: 1.5; }
 
-/* ---------- Navigation tabs ---------- */
+/* ---------- Tabs ---------- */
 
 .tabs {
   display: flex;
@@ -138,42 +171,85 @@ button.danger { background: #b42318; }
 
 .tab {
   background: white;
-  color: #142b4a;
-  border: 1px solid #cbd5e1;
+  color: var(--indigo-dark);
+  border: 1px solid #c7d2fe;
   padding: 11px 18px;
+  font-weight: bold;
 }
 
-.tab:hover { background: #e8eef7; }
+.tab:hover { background: #e0e7ff; }
 
 .tab.active {
-  background: #142b4a;
+  background: linear-gradient(135deg, #4f46e5, #0ea5e9);
   color: white;
-  border-color: #142b4a;
+  border-color: transparent;
 }
 
-/* ---------- Home cards ---------- */
+/* ---------- Section header (teacher) ---------- */
+
+.section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.section-head h2 { margin: 0; }
+
+.form-box {
+  border: 1px solid #c7d2fe;
+  background: #f5f7ff;
+  padding: 20px;
+  border-radius: 10px;
+  margin: 16px 0;
+}
+
+/* ---------- Home ---------- */
+
+.faculty-card {
+  background: linear-gradient(120deg, #eef2ff, #e0f2fe);
+  border: 1px solid #c7d2fe;
+  border-radius: 12px;
+  padding: 16px 20px;
+  margin: 14px 0 20px;
+}
+
+.faculty-card .name { font-size: 18px; font-weight: bold; color: var(--indigo-dark); }
+.faculty-card .role { color: var(--muted); font-size: 14px; }
 
 .home-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
   gap: 14px;
   margin-top: 18px;
 }
 
 .home-card {
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
+  border-radius: 12px;
   padding: 18px;
-  background: #f8fafc;
+  border: 1px solid var(--line);
+  border-top: 5px solid var(--indigo);
+  background: white;
 }
 
-.home-card h3 { margin: 0 0 6px; color: #142b4a; }
+.home-card.blue   { border-top-color: var(--sky);    background: #f0f9ff; }
+.home-card.orange { border-top-color: var(--orange); background: #fff7ed; }
+.home-card.green  { border-top-color: var(--green);  background: #f0fdf4; }
+.home-card.purple { border-top-color: var(--purple); background: #faf5ff; }
+
+.home-card h3 { margin: 0 0 6px; color: var(--ink); }
+
 .home-card .count {
-  font-size: 28px;
+  font-size: 30px;
   font-weight: bold;
-  color: #2356a0;
+  color: var(--indigo);
   margin: 4px 0 10px;
 }
+
+.home-card.orange .count { color: var(--orange); }
+.home-card.green .count  { color: var(--green); }
+.home-card.purple .count { color: var(--purple); }
 
 .steps li { margin-bottom: 8px; }
 
@@ -183,33 +259,93 @@ button.danger { background: #b42318; }
   border-radius: 12px;
   font-size: 12px;
   font-weight: bold;
-  background: #e2e8f0;
-  color: #334155;
+  background: #e0e7ff;
+  color: #3730a3;
   margin-right: 6px;
 }
 
-.badge.due { background: #fef3c7; color: #92400e; }
+.badge.due  { background: #fef3c7; color: #92400e; }
 .badge.late { background: #fee2e2; color: #b42318; }
 
 /* ---------- Notes ---------- */
 
-.note-text {
-  white-space: pre-wrap;
-  line-height: 1.55;
-  margin-top: 12px;
+.note-text { white-space: pre-wrap; line-height: 1.55; margin-top: 12px; }
+
+.note-card summary { cursor: pointer; font-weight: bold; color: var(--indigo-dark); }
+
+/* ---------- Performance ---------- */
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 16px 0;
 }
 
-.note-card summary {
-  cursor: pointer;
-  font-weight: bold;
-  color: #142b4a;
+.stat {
+  background: #f5f3ff;
+  border-radius: 10px;
+  padding: 14px;
+  text-align: center;
 }
 
-/* ---------- Student results (teacher) ---------- */
+.stat .num { font-size: 24px; font-weight: bold; color: var(--purple); }
+.stat .lab { font-size: 13px; color: var(--muted); }
 
-.table-wrap {
-  overflow-x: auto;
+.prob-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+  margin-top: 10px;
 }
+
+.prob-card {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 20px;
+  background: white;
+}
+
+.prob-card h3 { margin-top: 0; color: var(--indigo-dark); }
+
+.prob-card.prob-empty { background: #f8fafc; }
+
+.prob-value { font-size: 46px; font-weight: bold; line-height: 1.1; }
+.prob-label { font-weight: bold; margin: 4px 0 12px; }
+
+.meter {
+  height: 14px;
+  background: #e2e8f0;
+  border-radius: 8px;
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+
+.meter .fill { height: 100%; border-radius: 8px; }
+
+.high .fill, .fill.high { background: #16a34a; }
+.mid .fill,  .fill.mid  { background: #f59e0b; }
+.low .fill,  .fill.low  { background: #f97316; }
+.vlow .fill, .fill.vlow { background: #dc2626; }
+
+.prob-value.high { color: #16a34a; }
+.prob-value.mid  { color: #d97706; }
+.prob-value.low  { color: #ea580c; }
+.prob-value.vlow { color: #dc2626; }
+
+.disclaimer {
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 8px;
+  padding: 12px 14px;
+  margin-top: 18px;
+  font-size: 13px;
+  color: #92400e;
+}
+
+/* ---------- Teacher results ---------- */
+
+.table-wrap { overflow-x: auto; }
 
 .results-table {
   width: 100%;
@@ -221,56 +357,66 @@ button.danger { background: #b42318; }
 .results-table td {
   text-align: left;
   padding: 10px 12px;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--line);
   white-space: nowrap;
 }
 
-.results-table th {
-  background: #f1f5f9;
-  color: #142b4a;
-}
+.results-table th { background: #e0e7ff; color: var(--indigo-dark); }
+
+.results-table tr:hover td { background: #f5f7ff; }
 
 .link-button {
   background: none;
-  color: #2356a0;
+  color: var(--indigo);
   padding: 0;
   font-size: 14px;
   font-weight: bold;
   text-decoration: underline;
 }
 
-.link-button:hover { background: none; color: #173f79; }
+.link-button:hover { background: none; color: var(--indigo-dark); }
 
-.attempt-score {
-  font-size: 20px;
-  font-weight: bold;
-  color: #2356a0;
-  margin: 6px 0;
-}
+.attempt-score { font-size: 20px; font-weight: bold; color: var(--indigo); margin: 6px 0; }
 
 .answer-text {
   white-space: pre-wrap;
   line-height: 1.5;
   background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--line);
   border-radius: 6px;
   padding: 12px;
   margin-top: 10px;
 }
 
+.name-edit {
+  background: #f5f7ff;
+  border: 1px solid #c7d2fe;
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin: 12px 0 18px;
+}
+
 footer {
   text-align: center;
-  color: #64748b;
+  color: var(--muted);
   padding: 25px;
 }
+
+footer strong { color: var(--indigo-dark); }
 </style>
 </head>
 
 <body>
 
 <header>
-  <h1>SBR Practice Academy</h1>
-  <p>Practise. Improve. Achieve.</p>
+  <div>
+    <h1>SBR Practice Academy</h1>
+    <p>Practise. Improve. Achieve.</p>
+  </div>
+  <div class="faculty-badge">
+    <div class="name">Geo Charis Joseph</div>
+    <div class="role">ACCA FACULTY</div>
+  </div>
 </header>
 
 <main>
@@ -302,94 +448,124 @@ footer {
   <div id="teacherArea" class="hidden">
 
     <div class="tabs">
-      <button class="tab active" data-ttab="manage">Questions &amp; Notes</button>
+      <button class="tab active" data-ttab="questions">Questions</button>
+      <button class="tab" data-ttab="notes">Notes</button>
       <button class="tab" data-ttab="results">Student Results</button>
     </div>
 
-    <div id="teacherPanel" class="panel">
-      <h2>Add a New SBR Question</h2>
+    <!-- ---------- Questions ---------- -->
 
-      <label>Question title</label>
-      <input id="qTitle" placeholder="Example: Chuckle Co – Group Accounts">
+    <div id="teacherQuestionsPanel" class="panel blue">
 
-      <label>Topic</label>
-      <input id="qTopic" placeholder="Example: Business combinations">
-
-      <label>Type</label>
-      <select id="qCategory">
-        <option value="practice">Practice question</option>
-        <option value="homework">Homework</option>
-      </select>
-
-      <div id="qDueWrap" class="hidden">
-        <label>Homework due date (optional)</label>
-        <input id="qDue" type="date">
+      <div class="section-head">
+        <h2>Questions</h2>
+        <button id="toggleQuestionFormButton">+ Add New Question</button>
       </div>
 
-      <label>Maximum marks</label>
-      <input id="qMarks" type="number" min="1" placeholder="Example: 25">
-
-      <label>Time limit (minutes)</label>
-      <input id="qTime" type="number" min="1" placeholder="Example: 45">
-
-      <label>Question text</label>
-      <textarea id="qText" placeholder="Paste the complete ACCA question here..."></textarea>
-
-      <h3>Answer and Marking Guide</h3>
-
-      <label>Model answer</label>
-      <textarea id="qModel" placeholder="Enter the model answer..."></textarea>
-
-      <label>Marking guide</label>
-      <textarea id="qGuide" placeholder="Enter the marking points and allocation..."></textarea>
-
-      <label>
-        <input id="qPublish" type="checkbox">
-        Publish this question immediately
-      </label>
-
-      <br><br>
-      <button id="saveQuestionButton">Save Question</button>
       <p id="teacherMessage" class="muted"></p>
 
-      <hr>
-      <h2>Manage Questions</h2>
+      <div id="questionFormBox" class="form-box hidden">
+
+        <h3 style="margin-top: 0;">Add a New SBR Question</h3>
+
+        <label>Question title</label>
+        <input id="qTitle" placeholder="Example: Chuckle Co – Group Accounts">
+
+        <label>Topic</label>
+        <input id="qTopic" placeholder="Example: Business combinations">
+
+        <label>Type</label>
+        <select id="qCategory">
+          <option value="practice">Practice question</option>
+          <option value="homework">Homework</option>
+        </select>
+
+        <div id="qDueWrap" class="hidden">
+          <label>Homework due date (optional)</label>
+          <input id="qDue" type="date">
+        </div>
+
+        <label>Maximum marks</label>
+        <input id="qMarks" type="number" min="1" placeholder="Example: 25">
+
+        <label>Time limit (minutes)</label>
+        <input id="qTime" type="number" min="1" placeholder="Example: 45">
+
+        <label>Question text</label>
+        <textarea id="qText" placeholder="Paste the complete ACCA question here..."></textarea>
+
+        <h3>Answer and Marking Guide</h3>
+
+        <label>Model answer</label>
+        <textarea id="qModel" placeholder="Enter the model answer..."></textarea>
+
+        <label>Marking guide</label>
+        <textarea id="qGuide" placeholder="Enter the marking points and allocation..."></textarea>
+
+        <label>
+          <input id="qPublish" type="checkbox">
+          Publish this question immediately
+        </label>
+
+        <br><br>
+        <button id="saveQuestionButton">Save Question</button>
+
+      </div>
+
+      <h3>All Questions</h3>
       <div id="teacherQuestions">Loading questions...</div>
 
-      <hr>
-      <h2>Add a Study Note</h2>
-
-      <label>Note title</label>
-      <input id="nTitle" placeholder="Example: IFRS 3 – Quick revision">
-
-      <label>Topic</label>
-      <input id="nTopic" placeholder="Example: Business combinations">
-
-      <label>Note content</label>
-      <textarea id="nContent" placeholder="Type or paste your note here..."></textarea>
-
-      <label>Link (optional) – Google Drive, YouTube or any web link</label>
-      <input id="nLink" type="url" placeholder="https://...">
-
-      <label>
-        <input id="nPublish" type="checkbox">
-        Publish this note immediately
-      </label>
-
-      <br><br>
-      <button id="saveNoteButton">Save Note</button>
-      <p id="noteMessage" class="muted"></p>
-
-      <hr>
-      <h2>Manage Notes</h2>
-      <div id="teacherNotes">Loading notes...</div>
     </div>
 
-    <div id="teacherResultsPanel" class="panel hidden">
+    <!-- ---------- Notes ---------- -->
+
+    <div id="teacherNotesPanel" class="panel green hidden">
+
+      <div class="section-head">
+        <h2>Notes</h2>
+        <button id="toggleNoteFormButton">+ Add New Note</button>
+      </div>
+
+      <p id="noteMessage" class="muted"></p>
+
+      <div id="noteFormBox" class="form-box hidden">
+
+        <h3 style="margin-top: 0;">Add a Study Note</h3>
+
+        <label>Note title</label>
+        <input id="nTitle" placeholder="Example: IFRS 3 – Quick revision">
+
+        <label>Topic</label>
+        <input id="nTopic" placeholder="Example: Business combinations">
+
+        <label>Note content</label>
+        <textarea id="nContent" placeholder="Type or paste your note here..."></textarea>
+
+        <label>Link (optional) – Google Drive, YouTube or any web link</label>
+        <input id="nLink" type="url" placeholder="https://...">
+
+        <label>
+          <input id="nPublish" type="checkbox">
+          Publish this note immediately
+        </label>
+
+        <br><br>
+        <button id="saveNoteButton">Save Note</button>
+
+      </div>
+
+      <h3>All Notes</h3>
+      <div id="teacherNotes">Loading notes...</div>
+
+    </div>
+
+    <!-- ---------- Student results ---------- -->
+
+    <div id="teacherResultsPanel" class="panel purple hidden">
 
       <div id="studentListView">
         <h2>Student Results</h2>
-        <p class="muted">Click a student's name to see every question they attempted and their scores.</p>
+        <p class="muted">Click a student's name to see every question they attempted. Open a student to set their name.</p>
 
         <input id="studentSearch" placeholder="Search by name or email">
 
@@ -403,6 +579,13 @@ footer {
 
         <h2 id="detailName" style="margin-bottom: 4px;"></h2>
         <p id="detailSummary" class="muted"></p>
+
+        <div class="name-edit">
+          <label>Student name</label>
+          <input id="detailNameInput" placeholder="Enter the student's full name">
+          <button id="saveStudentNameButton">Save name</button>
+          <span id="studentNameMessage" class="muted"></span>
+        </div>
 
         <div id="detailAttempts">Loading attempts...</div>
       </div>
@@ -420,44 +603,58 @@ footer {
       <button class="tab" data-tab="practice">Practice Questions</button>
       <button class="tab" data-tab="homework">Homework</button>
       <button class="tab" data-tab="notes">Notes</button>
+      <button class="tab" data-tab="performance">My Performance</button>
     </div>
 
     <div id="tab-home" class="panel">
       <h2>Welcome to SBR Practice Academy</h2>
       <p class="muted">Everything you need to prepare for ACCA Strategic Business Reporting, in one place.</p>
 
+      <div class="faculty-card">
+        <div class="name">Geo Charis Joseph</div>
+        <div class="role">ACCA Faculty &middot; Your SBR tutor</div>
+      </div>
+
       <ol class="steps">
         <li>Choose a question from <strong>Practice Questions</strong> or <strong>Homework</strong>.</li>
         <li>Write your answer and submit it.</li>
         <li>Receive your AI marking report with marks, strengths and areas to improve.</li>
         <li>Then view the model answer and compare it with your own.</li>
+        <li>Check <strong>My Performance</strong> to see how you are progressing.</li>
       </ol>
 
       <div class="home-cards">
-        <div class="home-card">
+        <div class="home-card blue">
           <h3>Practice Questions</h3>
           <div class="count" id="homePracticeCount">–</div>
-          <p class="muted">Questions to build your exam technique.</p>
+          <p class="muted">Build your exam technique.</p>
           <button data-goto="practice">Start practising</button>
         </div>
 
-        <div class="home-card">
+        <div class="home-card orange">
           <h3>Homework</h3>
           <div class="count" id="homeHomeworkCount">–</div>
-          <p class="muted">Questions set by your teacher.</p>
+          <p class="muted">Set by your teacher.</p>
           <button data-goto="homework">View homework</button>
         </div>
 
-        <div class="home-card">
+        <div class="home-card green">
           <h3>Notes</h3>
           <div class="count" id="homeNotesCount">–</div>
           <p class="muted">Revision notes by topic.</p>
           <button data-goto="notes">Read notes</button>
         </div>
+
+        <div class="home-card purple">
+          <h3>My Performance</h3>
+          <div class="count">%</div>
+          <p class="muted">Scores and pass chances.</p>
+          <button data-goto="performance">View progress</button>
+        </div>
       </div>
     </div>
 
-    <div id="tab-practice" class="panel hidden">
+    <div id="tab-practice" class="panel blue hidden">
       <h2>Practice Questions</h2>
       <p class="muted">Select a question and submit your answer.</p>
 
@@ -469,13 +666,13 @@ footer {
       <div id="questions">Loading questions...</div>
     </div>
 
-    <div id="tab-homework" class="panel hidden">
+    <div id="tab-homework" class="panel orange hidden">
       <h2>Homework</h2>
       <p class="muted">Questions set by your teacher. Check the due dates.</p>
       <div id="homeworkList">Loading homework...</div>
     </div>
 
-    <div id="tab-notes" class="panel hidden">
+    <div id="tab-notes" class="panel green hidden">
       <h2>Notes</h2>
       <p class="muted">Revision notes from your teacher.</p>
 
@@ -487,12 +684,20 @@ footer {
       <div id="notesList">Loading notes...</div>
     </div>
 
+    <div id="tab-performance" class="panel purple hidden">
+      <h2>My Performance</h2>
+      <p class="muted">Your results from practice questions, homework and mock exams.</p>
+      <div id="performanceBox">Loading your performance...</div>
+    </div>
+
   </div>
 
 </section>
 </main>
 
-<footer>ACCA SBR Practice Academy</footer>
+<footer>
+  ACCA SBR Practice Academy &middot; <strong>Geo Charis Joseph</strong>, ACCA Faculty
+</footer>
 
 <script>
 
@@ -555,6 +760,12 @@ function formatDate(isoDate) {
   });
 }
 
+// "72.5%" or a dash when there is no value.
+function percentText(value) {
+  if (value === null || value === undefined) return "–";
+  return Number(value) + "%";
+}
+
 // Fills a topic drop-down with the unique topics found.
 function fillTopicFilter(select, topics) {
   select.replaceChildren();
@@ -575,13 +786,218 @@ function fillTopicFilter(select, topics) {
     });
 }
 
+// Opens or closes a hidden form box (used by the teacher tabs).
+function toggleForm(boxId, buttonId, openLabel) {
+
+  const box = document.getElementById(boxId);
+  const button = document.getElementById(buttonId);
+
+  const nowHidden = box.classList.toggle("hidden");
+
+  button.textContent = nowHidden ? openLabel : "Close form";
+}
+
+function closeForm(boxId, buttonId, openLabel) {
+
+  document.getElementById(boxId).classList.add("hidden");
+
+  document.getElementById(buttonId).textContent = openLabel;
+}
+
+// ==========================================
+// PASSING PROBABILITY (indicative estimate)
+// ==========================================
+
+const PASS_MARK = 50;      // ACCA pass mark
+const MIN_MARKED = 3;      // marked attempts needed for an estimate
+
+function passingProbability(averagePercent) {
+
+  const p = 1 / (1 + Math.exp(-(averagePercent - PASS_MARK) / 7));
+
+  return Math.min(99, Math.max(1, Math.round(p * 100)));
+}
+
+function probabilityBand(probability) {
+
+  if (probability >= 75) {
+    return { cls: "high", label: "Strong position" };
+  }
+
+  if (probability >= 50) {
+    return { cls: "mid", label: "On track – keep improving" };
+  }
+
+  if (probability >= 30) {
+    return { cls: "low", label: "At risk – more practice needed" };
+  }
+
+  return { cls: "vlow", label: "Needs urgent attention" };
+}
+
+function buildProbabilityCard(title, average, enoughData, emptyText, basisText) {
+
+  const card = document.createElement("div");
+  card.className = "prob-card";
+
+  const heading = document.createElement("h3");
+  heading.textContent = title;
+  card.appendChild(heading);
+
+  if (!enoughData || average === null || average === undefined) {
+
+    card.classList.add("prob-empty");
+
+    const note = document.createElement("p");
+    note.className = "muted";
+    note.textContent = emptyText;
+    card.appendChild(note);
+
+    return card;
+  }
+
+  const probability = passingProbability(Number(average));
+  const band = probabilityBand(probability);
+
+  const value = document.createElement("div");
+  value.className = "prob-value " + band.cls;
+  value.textContent = probability + "%";
+
+  const label = document.createElement("div");
+  label.className = "prob-label";
+  label.textContent = band.label;
+
+  const meter = document.createElement("div");
+  meter.className = "meter";
+
+  const fill = document.createElement("div");
+  fill.className = "fill " + band.cls;
+  fill.style.width = probability + "%";
+
+  meter.appendChild(fill);
+
+  const basis = document.createElement("p");
+  basis.className = "muted";
+  basis.textContent =
+    basisText + " Average score: " + Number(average) + "%.";
+
+  card.append(value, label, meter, basis);
+
+  return card;
+}
+
+// ==========================================
+// STUDENT: MY PERFORMANCE
+// ==========================================
+
+async function loadPerformance() {
+
+  const box = document.getElementById("performanceBox");
+
+  box.textContent = "Loading your performance...";
+
+  const { data, error } = await db.rpc("my_performance");
+
+  if (error) {
+
+    box.textContent =
+      "Unable to load your performance: " + error.message;
+
+    return;
+  }
+
+  const row = Array.isArray(data) ? data[0] : data;
+
+  if (!row) {
+
+    box.textContent = "No performance data yet.";
+
+    return;
+  }
+
+  box.replaceChildren();
+
+  // Small statistics tiles
+
+  const stats = document.createElement("div");
+  stats.className = "stat-grid";
+
+  [
+    [String(row.marked_attempts ?? 0), "Marked attempts"],
+    [String(row.questions_attempted ?? 0), "Questions attempted"],
+    [percentText(row.practice_percent), "Practice average"],
+    [percentText(row.homework_percent), "Homework average"]
+  ].forEach(([number, label]) => {
+
+    const tile = document.createElement("div");
+    tile.className = "stat";
+
+    const num = document.createElement("div");
+    num.className = "num";
+    num.textContent = number;
+
+    const lab = document.createElement("div");
+    lab.className = "lab";
+    lab.textContent = label;
+
+    tile.append(num, lab);
+
+    stats.appendChild(tile);
+
+  });
+
+  box.appendChild(stats);
+
+  // Passing probability cards
+
+  const grid = document.createElement("div");
+  grid.className = "prob-grid";
+
+  const marked = Number(row.marked_attempts ?? 0);
+
+  grid.appendChild(
+    buildProbabilityCard(
+      "Passing probability – Practice & Homework",
+      row.average_percent,
+      marked >= MIN_MARKED,
+      "Not enough data yet. Complete at least " + MIN_MARKED +
+        " marked attempts to see your estimate. You have " +
+        marked + " so far.",
+      "Based on " + marked + " marked attempts."
+    )
+  );
+
+  grid.appendChild(
+    buildProbabilityCard(
+      "Passing probability – Mock Exams",
+      row.exam_percent,
+      row.exam_percent !== null && row.exam_percent !== undefined,
+      "No mock exams taken yet. This estimate will appear after your first mock exam.",
+      "Based on your mock exam results."
+    )
+  );
+
+  box.appendChild(grid);
+
+  const note = document.createElement("div");
+  note.className = "disclaimer";
+
+  note.textContent =
+    "These percentages are an indicative estimate to guide your study. " +
+    "They use the ACCA pass mark of " + PASS_MARK + "% and your AI-marked " +
+    "scores, which are provisional. They are not a prediction or a " +
+    "guarantee of your exam result.";
+
+  box.appendChild(note);
+}
+
 // ==========================================
 // STUDENT TABS
 // ==========================================
 
 function showTab(name) {
 
-  ["home", "practice", "homework", "notes"].forEach(tab => {
+  ["home", "practice", "homework", "notes", "performance"].forEach(tab => {
 
     document.getElementById("tab-" + tab)
       .classList.toggle("hidden", tab !== name);
@@ -596,6 +1012,10 @@ function showTab(name) {
     );
 
   });
+
+  if (name === "performance") {
+    loadPerformance();
+  }
 
 }
 
@@ -613,8 +1033,11 @@ document.querySelectorAll("[data-goto]").forEach(button => {
 
 function showTeacherTab(name) {
 
-  document.getElementById("teacherPanel")
-    .classList.toggle("hidden", name !== "manage");
+  document.getElementById("teacherQuestionsPanel")
+    .classList.toggle("hidden", name !== "questions");
+
+  document.getElementById("teacherNotesPanel")
+    .classList.toggle("hidden", name !== "notes");
 
   document.getElementById("teacherResultsPanel")
     .classList.toggle("hidden", name !== "results");
@@ -640,6 +1063,30 @@ function showTeacherTab(name) {
 
 document.querySelectorAll(".tab[data-ttab]").forEach(button => {
   button.addEventListener("click", () => showTeacherTab(button.dataset.ttab));
+});
+
+// "Add new" buttons on the teacher Questions and Notes tabs
+
+document.getElementById("toggleQuestionFormButton")
+.addEventListener("click", () => {
+
+  toggleForm(
+    "questionFormBox",
+    "toggleQuestionFormButton",
+    "+ Add New Question"
+  );
+
+});
+
+document.getElementById("toggleNoteFormButton")
+.addEventListener("click", () => {
+
+  toggleForm(
+    "noteFormBox",
+    "toggleNoteFormButton",
+    "+ Add New Note"
+  );
+
 });
 
 // ==========================================
@@ -846,7 +1293,7 @@ async function loadDashboard(user) {
     document.getElementById("studentArea")
       .classList.add("hidden");
 
-    showTeacherTab("manage");
+    showTeacherTab("questions");
 
     await loadTeacherQuestions();
     await loadTeacherNotes();
@@ -1004,6 +1451,8 @@ document.getElementById("saveQuestionButton")
     !guide
   ) {
 
+    msg.className = "error";
+
     msg.textContent =
       "Please complete all required fields.";
 
@@ -1011,6 +1460,8 @@ document.getElementById("saveQuestionButton")
   }
 
   button.disabled = true;
+
+  msg.className = "muted";
 
   msg.textContent = "Saving question...";
 
@@ -1062,6 +1513,8 @@ document.getElementById("saveQuestionButton")
       throw solutionError;
     }
 
+    msg.className = "success";
+
     msg.textContent =
       "Question and solution saved successfully.";
 
@@ -1085,9 +1538,17 @@ document.getElementById("saveQuestionButton")
     document.getElementById("qCategory").value = "practice";
     document.getElementById("qDueWrap").classList.add("hidden");
 
+    closeForm(
+      "questionFormBox",
+      "toggleQuestionFormButton",
+      "+ Add New Question"
+    );
+
     await loadTeacherQuestions();
 
   } catch (error) {
+
+    msg.className = "error";
 
     msg.textContent = "Error: " + error.message;
 
@@ -1118,6 +1579,8 @@ document.getElementById("saveNoteButton")
 
   if (!title || !topic || !content) {
 
+    msg.className = "error";
+
     msg.textContent =
       "Please enter a title, topic and note content.";
 
@@ -1126,6 +1589,8 @@ document.getElementById("saveNoteButton")
 
   if (link && !isSafeLink(link)) {
 
+    msg.className = "error";
+
     msg.textContent =
       "The link must start with http:// or https://";
 
@@ -1133,6 +1598,8 @@ document.getElementById("saveNoteButton")
   }
 
   button.disabled = true;
+
+  msg.className = "muted";
 
   msg.textContent = "Saving note...";
 
@@ -1150,6 +1617,8 @@ document.getElementById("saveNoteButton")
 
     if (error) throw error;
 
+    msg.className = "success";
+
     msg.textContent = "Note saved successfully.";
 
     ["nTitle", "nTopic", "nContent", "nLink"].forEach(id => {
@@ -1158,9 +1627,17 @@ document.getElementById("saveNoteButton")
 
     document.getElementById("nPublish").checked = false;
 
+    closeForm(
+      "noteFormBox",
+      "toggleNoteFormButton",
+      "+ Add New Note"
+    );
+
     await loadTeacherNotes();
 
   } catch (error) {
+
+    msg.className = "error";
 
     msg.textContent = "Error: " + error.message;
 
@@ -1274,6 +1751,7 @@ async function loadTeacherNotes() {
 // ==========================================
 
 let studentRows = [];
+let currentStudent = null;
 
 function showStudentList() {
 
@@ -1343,9 +1821,8 @@ function renderStudentTable() {
     "Student",
     "Email",
     "Attempts",
-    "Questions",
-    "Marked",
-    "Average"
+    "Practice + Homework %",
+    "Mock Exam %"
   ].forEach(text => {
 
     const th = document.createElement("th");
@@ -1367,28 +1844,20 @@ function renderStudentTable() {
     nameButton.className = "link-button";
 
     nameButton.textContent =
-      r.full_name || r.email || "Unnamed student";
+      r.full_name || "(name not set)";
 
     nameButton.addEventListener("click", () => showStudentDetail(r));
 
     nameCell.appendChild(nameButton);
 
-    const average =
-      r.average_percent === null || r.average_percent === undefined
-        ? "–"
-        : Number(r.average_percent) + "%";
-
-    const cells = [
-      r.email || "",
-      String(r.attempts ?? 0),
-      String(r.questions_attempted ?? 0),
-      String(r.marked_attempts ?? 0),
-      average
-    ];
-
     tr.appendChild(nameCell);
 
-    cells.forEach(text => {
+    [
+      r.email || "",
+      String(r.attempts ?? 0),
+      percentText(r.average_percent),
+      percentText(r.exam_percent)
+    ].forEach(text => {
 
       const td = document.createElement("td");
       td.textContent = text;
@@ -1412,9 +1881,60 @@ document.getElementById("refreshResultsButton")
 .addEventListener("click", loadStudentResults);
 
 document.getElementById("backToStudents")
-.addEventListener("click", showStudentList);
+.addEventListener("click", () => {
+
+  showStudentList();
+
+  renderStudentTable();
+
+});
+
+// Save a student's name
+
+document.getElementById("saveStudentNameButton")
+.addEventListener("click", async () => {
+
+  if (!currentStudent) return;
+
+  const input = document.getElementById("detailNameInput");
+  const msg = document.getElementById("studentNameMessage");
+  const button = document.getElementById("saveStudentNameButton");
+
+  const name = input.value.trim();
+
+  button.disabled = true;
+
+  msg.className = "muted";
+  msg.textContent = " Saving...";
+
+  const { error } = await db.rpc("teacher_set_student_name", {
+    p_student_id: currentStudent.student_id,
+    p_name: name
+  });
+
+  button.disabled = false;
+
+  if (error) {
+
+    msg.className = "error";
+    msg.textContent = " Could not save: " + error.message;
+
+    return;
+  }
+
+  currentStudent.full_name = name || null;
+
+  document.getElementById("detailName").textContent =
+    name || currentStudent.email || "Unnamed student";
+
+  msg.className = "success";
+  msg.textContent = " Name saved.";
+
+});
 
 async function showStudentDetail(student) {
+
+  currentStudent = student;
 
   document.getElementById("studentListView")
     .classList.add("hidden");
@@ -1425,13 +1945,16 @@ async function showStudentDetail(student) {
   document.getElementById("detailName").textContent =
     student.full_name || student.email || "Unnamed student";
 
+  document.getElementById("detailNameInput").value =
+    student.full_name || "";
+
+  document.getElementById("studentNameMessage").textContent = "";
+
   document.getElementById("detailSummary").textContent =
     (student.email || "") + " | " +
-    (student.attempts ?? 0) + " attempts | Average: " +
-    (student.average_percent === null ||
-     student.average_percent === undefined
-      ? "–"
-      : Number(student.average_percent) + "%");
+    (student.attempts ?? 0) + " attempts | Practice + Homework: " +
+    percentText(student.average_percent) + " | Mock Exam: " +
+    percentText(student.exam_percent);
 
   const box = document.getElementById("detailAttempts");
 
