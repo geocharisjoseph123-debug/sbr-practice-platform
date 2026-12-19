@@ -1,20 +1,21 @@
 // =====================================================
 // exam.js  -  Mock Exams for SBR Practice Academy
-// Adds a "Mock Exams" tab for students and teachers.
 // =====================================================
 
 (function () {
   "use strict";
+
+  // Do nothing if the page is not ready, so login can never be affected.
   if (
-  !document.getElementById("studentArea") ||
-  !document.getElementById("teacherArea") ||
-  typeof window.showTab !== "function" ||
-  typeof window.showTeacherTab !== "function" ||
-  typeof db === "undefined"
-) {
-  console.warn("exam.js: the page is not ready, Mock Exams not loaded.");
-  return;
-}
+    !document.getElementById("studentArea") ||
+    !document.getElementById("teacherArea") ||
+    typeof window.showTab !== "function" ||
+    typeof window.showTeacherTab !== "function" ||
+    typeof db === "undefined"
+  ) {
+    console.warn("exam.js: the page is not ready, Mock Exams not loaded.");
+    return;
+  }
 
   // ---------- small helpers ----------
 
@@ -52,6 +53,14 @@
     return t ? t.split(/\s+/).length : 0;
   }
 
+  function percentOf(score, max) {
+    return Number(max) > 0
+      ? Math.round(Number(score) / Number(max) * 100)
+      : 0;
+  }
+
+  const S = { active: null };
+
   // ---------- styles ----------
 
   const style = document.createElement("style");
@@ -59,7 +68,19 @@
   style.textContent = `
 .panel.pink { border-top-color: #ec4899; }
 
-.exam-actions { margin-top: 12px; }
+.exam-actions { margin-top: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+
+.score-line { font-size: 26px; font-weight: bold; color: #4f46e5; margin: 6px 0; }
+.pre { white-space: pre-wrap; line-height: 1.5; }
+
+.result-q {
+  border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px;
+  margin: 14px 0; background: #fcfcff;
+}
+.result-q h4 { margin: 14px 0 4px; color: #3730a3; }
+.result-q ul { margin: 4px 0; padding-left: 20px; }
+
+.small-input { width: 110px !important; display: inline-block !important; margin: 4px 8px 4px 0 !important; }
 
 .exam-modal-back {
   position: fixed; inset: 0; background: #0f172acc; z-index: 9000;
@@ -153,14 +174,34 @@
   studentPanel.id = "tab-exams";
 
   studentPanel.appendChild(el("h2", "", "Mock Exams"));
+
   studentPanel.appendChild(
     el("p", "muted",
-      "Timed, supervised-style exams. You have one attempt at each exam.")
+      "Timed exams. You have only one attempt at each exam. After you attempt an exam, your score appears here once your teacher releases the results.")
   );
 
-  const studentBox = el("div");
-  studentBox.textContent = "Loading exams...";
-  studentPanel.appendChild(studentBox);
+  const filterWrap = el("div");
+
+  const filterSelect = document.createElement("select");
+
+  [
+    ["", "All exams"],
+    ["not-attempted", "Not attempted"],
+    ["attempted", "Attempted"]
+  ].forEach(([value, label]) => {
+    const option = el("option", "", label);
+    option.value = value;
+    filterSelect.appendChild(option);
+  });
+
+  filterWrap.append(el("label", "", "Status"), filterSelect);
+
+  const studentList = el("div");
+  studentList.textContent = "Loading exams...";
+
+  const resultBox = el("div", "hidden");
+
+  studentPanel.append(filterWrap, studentList, resultBox);
 
   studentArea.appendChild(studentPanel);
 
@@ -207,32 +248,67 @@
   // STUDENT: LIST OF EXAMS
   // =====================================================
 
+  let examRows = [];
+  let examServerOffset = 0;
+
   async function loadStudentExams() {
 
     if (S.active) return;
 
-    studentBox.textContent = "Loading exams...";
+    showList();
+
+    studentList.textContent = "Loading exams...";
 
     const { data, error } = await db.rpc("list_my_exams");
 
     if (error) {
-      studentBox.textContent =
-        "Unable to load exams: " + error.message;
+      studentList.textContent = "Unable to load exams: " + error.message;
       return;
     }
 
-    const rows = data || [];
+    examRows = data || [];
 
-    studentBox.replaceChildren();
+    if (examRows.length > 0) {
+      examServerOffset = Date.parse(examRows[0].server_now) - Date.now();
+    }
+
+    renderStudentExams();
+  }
+
+  function renderStudentExams() {
+
+    studentList.replaceChildren();
+
+    if (examRows.length === 0) {
+      studentList.textContent = "No mock exams have been scheduled yet.";
+      return;
+    }
+
+    const filter = filterSelect.value;
+
+    const rows = examRows.filter(e => {
+      const attempted = Boolean(e.attempt_status);
+      if (filter === "attempted") return attempted;
+      if (filter === "not-attempted") return !attempted;
+      return true;
+    });
 
     if (rows.length === 0) {
-      studentBox.textContent = "No mock exams have been scheduled yet.";
+      studentList.textContent = "No exams match your filter.";
       return;
     }
 
-    const offset = Date.parse(rows[0].server_now) - Date.now();
+    const now = Date.now() + examServerOffset;
 
-    rows.forEach(e => studentBox.appendChild(buildExamCard(e, Date.now() + offset)));
+    rows.forEach(e => studentList.appendChild(buildExamCard(e, now)));
+  }
+
+  filterSelect.addEventListener("change", renderStudentExams);
+
+  function showList() {
+    resultBox.classList.add("hidden");
+    filterWrap.classList.remove("hidden");
+    studentList.classList.remove("hidden");
   }
 
   function buildExamCard(e, serverNow) {
@@ -256,52 +332,176 @@
 
     const row = el("div", "exam-actions");
 
+    function badge(text, cls) {
+      row.appendChild(el("span", "badge " + cls, text));
+    }
+
     const opens = Date.parse(e.opens_at);
     const closes = Date.parse(e.closes_at);
 
-    function badge(text, cls) {
-      const b = el("span", "badge " + cls, text);
-      row.appendChild(b);
-    }
+    const attempted = Boolean(e.attempt_status);
 
-    if (e.attempt_status === "in_progress" &&
-        Date.parse(e.deadline_at) > serverNow) {
+    if (attempted) {
 
-      badge("In progress – timer is running", "due");
+      badge("Attempted", "good");
 
-      const resume = el("button", "", "Resume Exam");
-      resume.addEventListener("click", () => showRules(e, true));
-      row.appendChild(resume);
+      const stillRunning =
+        e.attempt_status === "in_progress" &&
+        Date.parse(e.deadline_at) > serverNow;
 
-    } else if (e.attempt_status) {
+      if (stillRunning) {
 
-      badge("Submitted", "good");
+        badge("In progress – timer is running", "due");
 
-      row.appendChild(
-        el("p", "muted",
-          "Your answers are submitted. Results will appear here after your teacher releases them.")
-      );
+        const resume = el("button", "", "Resume Exam");
+        resume.addEventListener("click", () => showRules(e, true));
+        row.appendChild(resume);
 
-    } else if (serverNow < opens) {
+      } else if (
+        e.results_released &&
+        e.attempt_status === "marked" &&
+        e.my_score !== null && e.my_score !== undefined
+      ) {
 
-      badge("Not open yet", "none");
+        const percent = percentOf(e.my_score, e.my_max);
 
-    } else if (serverNow >= closes) {
+        badge(
+          "Score: " + Number(e.my_score) + " / " + Number(e.my_max) +
+          " (" + percent + "%)",
+          percent >= 50 ? "good" : "weak"
+        );
 
-      badge("Closed", "late");
+        const view = el("button", "secondary", "View results");
+        view.addEventListener("click", () => showResult(e));
+        row.appendChild(view);
+
+      } else {
+
+        badge("Results awaited", "due");
+      }
 
     } else {
 
-      badge("Open now", "good");
+      badge("Not attempted", "none");
 
-      const start = el("button", "", "Start Exam");
-      start.addEventListener("click", () => showRules(e, false));
-      row.appendChild(start);
+      if (serverNow < opens) {
+
+        badge("Not open yet", "none");
+
+      } else if (serverNow >= closes) {
+
+        badge("Closed", "late");
+
+      } else {
+
+        badge("Open now", "good");
+
+        const start = el("button", "", "Start Exam");
+        start.addEventListener("click", () => showRules(e, false));
+        row.appendChild(start);
+      }
     }
 
     card.appendChild(row);
 
     return card;
+  }
+
+  // =====================================================
+  // STUDENT: RESULTS OF ONE EXAM
+  // =====================================================
+
+  function addList(parent, title, items) {
+
+    if (!Array.isArray(items) || items.length === 0) return;
+
+    parent.appendChild(el("h4", "", title));
+
+    const ul = el("ul");
+
+    items.forEach(item => ul.appendChild(el("li", "", String(item))));
+
+    parent.appendChild(ul);
+  }
+
+  async function showResult(e) {
+
+    filterWrap.classList.add("hidden");
+    studentList.classList.add("hidden");
+
+    resultBox.classList.remove("hidden");
+    resultBox.textContent = "Loading your results...";
+
+    const { data, error } = await db.rpc("my_exam_result", {
+      p_exam_id: e.exam_id
+    });
+
+    const back = el("button", "secondary", "← Back to Mock Exams");
+    back.addEventListener("click", showList);
+
+    resultBox.replaceChildren(back);
+
+    if (error || !data) {
+
+      resultBox.appendChild(
+        el("p", "error", error ? error.message : "Results are not available.")
+      );
+
+      return;
+    }
+
+    resultBox.appendChild(el("h3", "", data.title));
+
+    const total = percentOf(data.total_score, data.total_max);
+
+    resultBox.appendChild(
+      el("div", "score-line",
+        Number(data.total_score) + " / " + Number(data.total_max) +
+        "  (" + total + "%)")
+    );
+
+    (data.questions || []).forEach((q, index) => {
+
+      const box = el("div", "result-q");
+
+      box.appendChild(el("h3", "", "Question " + (index + 1) + "  (" + q.marks + " marks)"));
+
+      box.appendChild(el("div", "pre", q.question_text));
+
+      box.appendChild(el("h4", "", "Your answer"));
+
+      box.appendChild(
+        el("div", "answer-text",
+          q.answer_text ? q.answer_text : "(No answer was given)")
+      );
+
+      box.appendChild(
+        el("div", "score-line",
+          "Marks: " +
+          (q.score === null || q.score === undefined ? "–" : Number(q.score)) +
+          " / " + q.marks)
+      );
+
+      const fb = q.feedback || {};
+
+      addList(box, "Strengths", fb.strengths);
+      addList(box, "Missing points", fb.missing_points);
+      addList(box, "Improvement advice", fb.improvement_advice);
+
+      box.appendChild(el("h4", "", "Model answer"));
+
+      const model = el("div", "model-answer");
+      model.appendChild(el("div", "model-answer-text", q.model_answer));
+
+      box.appendChild(model);
+
+      resultBox.appendChild(box);
+    });
+
+    resultBox.appendChild(
+      el("p", "muted",
+        "AI-generated marks are checked by your teacher and are indicative only.")
+    );
   }
 
   // =====================================================
@@ -404,8 +604,6 @@
   // =====================================================
   // STUDENT: THE EXAM SCREEN
   // =====================================================
-
-  const S = { active: null };
 
   function showToast(text) {
 
@@ -861,12 +1059,12 @@
 
     let title = "Your exam has been submitted";
     let text = "Thank you. Your answers have been recorded. " +
-               "Your results will appear in Mock Exams after your teacher releases them.";
+               "Your result will appear in Mock Exams after your teacher releases it.";
 
     if (reason === "time_expired") {
       title = "Time is up – exam submitted";
       text = "The timer reached zero and your saved answers were submitted automatically. " +
-             "Your results will appear after your teacher releases them.";
+             "Your result will appear after your teacher releases it.";
     }
 
     if (reason === "violations") {
@@ -1199,6 +1397,389 @@
     }
   });
 
+  // =====================================================
+  // TEACHER: LIST, SUBMISSIONS, MARKING, RESULTS
+  // =====================================================
+
+  const REASONS = {
+    manual: "Submitted by student",
+    time_expired: "Timer ended",
+    violations: "Auto-submitted (warnings)",
+    server_closed: "Closed by server"
+  };
+
+  const KINDS = {
+    tab_hidden: "Switched tab",
+    window_blur: "Left the window",
+    fullscreen_exit: "Left full-screen"
+  };
+
+  const STATUS_TEXT = {
+    in_progress: "In progress",
+    submitted: "Submitted – not marked",
+    marked: "Marked"
+  };
+
+  function who(r) {
+    return r.full_name || r.email || "Student";
+  }
+
+  async function markAttempt(attemptId) {
+
+    const { error } = await db.functions.invoke("sbr-exam-marking", {
+      body: { attempt_id: attemptId }
+    });
+
+    if (!error) return { ok: true };
+
+    let detail = error.message;
+
+    try {
+      if (error.context && typeof error.context.json === "function") {
+        const body = await error.context.json();
+        if (body.error) detail = body.error;
+      }
+    } catch (_) {
+      // Keep the original message.
+    }
+
+    return { ok: false, detail: detail };
+  }
+
+  function buildSubmissionsBox(exam) {
+
+    const box = el("div", "form-box hidden");
+
+    const tools = el("div", "exam-actions");
+    const msg = el("p", "muted");
+    const tableArea = el("div");
+    const detailArea = el("div");
+
+    const markAll = el("button", "", "Mark all submitted answers with AI");
+
+    const release = el(
+      "button",
+      "secondary",
+      exam.results_released
+        ? "Hide results from students"
+        : "Release results to students"
+    );
+
+    const refresh = el("button", "secondary", "Refresh");
+
+    tools.append(markAll, release, refresh);
+
+    box.append(tools, msg, tableArea, detailArea);
+
+    let rows = [];
+
+    async function loadTable() {
+
+      tableArea.textContent = "Loading submissions...";
+
+      const { data, error } = await db.rpc("teacher_exam_attempts", {
+        p_exam_id: exam.id
+      });
+
+      if (error) {
+        tableArea.textContent = "Unable to load submissions: " + error.message;
+        return;
+      }
+
+      rows = data || [];
+
+      tableArea.replaceChildren();
+
+      if (rows.length === 0) {
+        tableArea.textContent = "No student has started this exam yet.";
+        return;
+      }
+
+      const wrap = el("div", "table-wrap");
+      const table = el("table", "results-table");
+
+      const head = el("tr");
+
+      ["Student", "Status", "Warnings", "Score", "Actions"].forEach(text =>
+        head.appendChild(el("th", "", text))
+      );
+
+      table.appendChild(head);
+
+      rows.forEach(r => {
+
+        const tr = el("tr");
+
+        tr.appendChild(el("td", "", who(r)));
+
+        const statusText =
+          (STATUS_TEXT[r.status] || r.status) +
+          (r.submit_reason && REASONS[r.submit_reason]
+            ? " (" + REASONS[r.submit_reason] + ")"
+            : "");
+
+        tr.appendChild(el("td", "", statusText));
+
+        tr.appendChild(el("td", "", String(r.violations)));
+
+        tr.appendChild(
+          el("td", "",
+            r.total_score === null || r.total_score === undefined
+              ? "–"
+              : Number(r.total_score) + " / " + Number(r.total_max) +
+                " (" + percentOf(r.total_score, r.total_max) + "%)")
+        );
+
+        const actions = el("td");
+
+        const review = el("button", "secondary", "Review");
+        review.style.padding = "6px 12px";
+        review.addEventListener("click", () => showDetail(r));
+
+        const mark = el(
+          "button",
+          "",
+          r.status === "marked" ? "Re-mark with AI" : "Mark with AI"
+        );
+
+        mark.style.padding = "6px 12px";
+        mark.style.marginLeft = "6px";
+        mark.disabled = r.status === "in_progress";
+
+        mark.addEventListener("click", async () => {
+
+          mark.disabled = true;
+
+          msg.className = "muted";
+          msg.textContent = "Marking " + who(r) + "... this can take up to a minute.";
+
+          const result = await markAttempt(r.attempt_id);
+
+          if (result.ok) {
+            msg.className = "success";
+            msg.textContent = who(r) + " has been marked.";
+          } else {
+            msg.className = "error";
+            msg.textContent = who(r) + ": " + result.detail;
+          }
+
+          await loadTable();
+        });
+
+        actions.append(review, mark);
+
+        tr.appendChild(actions);
+
+        table.appendChild(tr);
+      });
+
+      wrap.appendChild(table);
+
+      tableArea.appendChild(wrap);
+    }
+
+    async function showDetail(r) {
+
+      detailArea.replaceChildren(el("p", "muted", "Loading answers..."));
+
+      const { data, error } = await db.rpc("teacher_exam_attempt_detail", {
+        p_attempt_id: r.attempt_id
+      });
+
+      if (error || !data) {
+        detailArea.replaceChildren(
+          el("p", "error", error ? error.message : "Could not load this attempt.")
+        );
+        return;
+      }
+
+      detailArea.replaceChildren();
+
+      detailArea.appendChild(el("h3", "", "Review: " + who(r)));
+
+      const log = Array.isArray(data.violation_log) ? data.violation_log : [];
+
+      if (log.length === 0) {
+
+        detailArea.appendChild(el("p", "muted", "No warnings were recorded."));
+
+      } else {
+
+        detailArea.appendChild(el("h4", "", "Warnings recorded"));
+
+        const ul = el("ul");
+
+        log.forEach(item =>
+          ul.appendChild(
+            el("li", "",
+              (KINDS[item.kind] || item.kind) + " – " + fmtDateTime(item.at))
+          )
+        );
+
+        detailArea.appendChild(ul);
+      }
+
+      (data.questions || []).forEach((q, index) => {
+
+        const card = el("div", "result-q");
+
+        card.appendChild(
+          el("h3", "", "Question " + (index + 1) + "  (" + q.marks + " marks)")
+        );
+
+        card.appendChild(el("div", "pre", q.question_text));
+
+        card.appendChild(el("h4", "", "Student's answer"));
+
+        card.appendChild(
+          el("div", "answer-text",
+            q.answer_text ? q.answer_text : "(No answer was given)")
+        );
+
+        const fb = q.feedback || {};
+
+        addList(card, "AI strengths", fb.strengths);
+        addList(card, "AI missing points", fb.missing_points);
+        addList(card, "AI improvement advice", fb.improvement_advice);
+
+        const scoreRow = el("div", "exam-actions");
+
+        scoreRow.appendChild(el("strong", "", "Marks:"));
+
+        const input = el("input", "small-input");
+        input.type = "number";
+        input.min = "0";
+        input.max = String(q.marks);
+        input.step = "0.5";
+        input.value = q.score === null || q.score === undefined ? "" : q.score;
+
+        const save = el("button", "", "Save score");
+        const saved = el("span", "muted");
+
+        save.addEventListener("click", async () => {
+
+          const value = Number(input.value);
+
+          if (input.value === "" || Number.isNaN(value)) {
+            saved.className = "error";
+            saved.textContent = "Enter a number.";
+            return;
+          }
+
+          save.disabled = true;
+
+          const { error } = await db.rpc("teacher_set_exam_answer_score", {
+            p_attempt_id: r.attempt_id,
+            p_question_id: q.id,
+            p_score: value
+          });
+
+          save.disabled = false;
+
+          if (error) {
+            saved.className = "error";
+            saved.textContent = error.message;
+            return;
+          }
+
+          saved.className = "success";
+          saved.textContent = "Saved (out of " + q.marks + ")";
+
+          loadTable();
+        });
+
+        scoreRow.append(input, el("span", "muted", "/ " + q.marks), save, saved);
+
+        card.appendChild(scoreRow);
+
+        detailArea.appendChild(card);
+      });
+
+      detailArea.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    markAll.addEventListener("click", async () => {
+
+      const pending = rows.filter(r => r.status === "submitted");
+
+      if (pending.length === 0) {
+        msg.className = "muted";
+        msg.textContent = "There is nothing waiting to be marked.";
+        return;
+      }
+
+      markAll.disabled = true;
+
+      let done = 0;
+      const failed = [];
+
+      for (let i = 0; i < pending.length; i++) {
+
+        msg.className = "muted";
+
+        msg.textContent =
+          "Marking " + (i + 1) + " of " + pending.length +
+          " (" + who(pending[i]) + ")... please keep this page open.";
+
+        const result = await markAttempt(pending[i].attempt_id);
+
+        if (result.ok) {
+          done++;
+        } else {
+          failed.push(who(pending[i]) + ": " + result.detail);
+        }
+      }
+
+      markAll.disabled = false;
+
+      msg.className = failed.length ? "error" : "success";
+
+      msg.textContent =
+        done + " marked." +
+        (failed.length ? " Not marked: " + failed.join("; ") : "");
+
+      await loadTable();
+    });
+
+    release.addEventListener("click", async () => {
+
+      release.disabled = true;
+
+      const next = !exam.results_released;
+
+      const { error } = await db
+        .from("exams")
+        .update({ results_released: next })
+        .eq("id", exam.id);
+
+      release.disabled = false;
+
+      if (error) {
+        msg.className = "error";
+        msg.textContent = "Could not update: " + error.message;
+        return;
+      }
+
+      exam.results_released = next;
+
+      release.textContent = next
+        ? "Hide results from students"
+        : "Release results to students";
+
+      msg.className = "success";
+
+      msg.textContent = next
+        ? "Results released. Students can now see the marks of marked attempts."
+        : "Results hidden from students.";
+    });
+
+    refresh.addEventListener("click", loadTable);
+
+    box.loadTable = loadTable;
+
+    return box;
+  }
+
   async function loadTeacherExams() {
 
     tList.textContent = "Loading exams...";
@@ -1207,7 +1788,8 @@
       .from("exams")
       .select(
         "id, title, duration_minutes, opens_at, closes_at, " +
-        "max_violations, is_published, exam_questions(id, marks)"
+        "max_violations, is_published, results_released, " +
+        "exam_questions(id, marks)"
       )
       .order("opens_at", { ascending: false });
 
@@ -1248,6 +1830,8 @@
           "   |   " + (e.is_published ? "Published" : "Draft"))
       );
 
+      const buttons = el("div", "exam-actions");
+
       const toggle = el("button", "secondary",
         e.is_published ? "Unpublish" : "Publish");
 
@@ -1265,8 +1849,22 @@
         await loadTeacherExams();
       });
 
+      const subs = buildSubmissionsBox(e);
+
+      const subsButton = el("button", "", "Submissions & Marking");
+
+      subsButton.addEventListener("click", () => {
+
+        const nowHidden = subs.classList.toggle("hidden");
+
+        subsButton.textContent = nowHidden
+          ? "Submissions & Marking"
+          : "Close submissions";
+
+        if (!nowHidden) subs.loadTable();
+      });
+
       const remove = el("button", "danger", "Delete");
-      remove.style.marginLeft = "8px";
 
       remove.addEventListener("click", async () => {
 
@@ -1283,7 +1881,9 @@
         await loadTeacherExams();
       });
 
-      card.append(toggle, remove);
+      buttons.append(subsButton, toggle, remove);
+
+      card.append(buttons, subs);
 
       tList.appendChild(card);
     });
