@@ -266,6 +266,30 @@ button.danger:hover { background: #b91c1c; }
 
 .badge.due  { background: #fef3c7; color: #92400e; }
 .badge.late { background: #fee2e2; color: #b42318; }
+.badge.good { background: #dcfce7; color: #166534; }
+.badge.weak { background: #ffedd5; color: #9a3412; }
+.badge.none { background: #e2e8f0; color: #475569; }
+
+/* ---------- Filters and question results ---------- */
+
+.filter-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 14px;
+}
+
+.result-bar {
+  margin: 8px 0 12px;
+  padding: 8px 12px;
+  background: #f5f7ff;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.result-bar:empty { display: none; }
 
 /* ---------- Notes ---------- */
 
@@ -323,10 +347,10 @@ button.danger:hover { background: #b91c1c; }
 
 .meter .fill { height: 100%; border-radius: 8px; }
 
-.high .fill, .fill.high { background: #16a34a; }
-.mid .fill,  .fill.mid  { background: #f59e0b; }
-.low .fill,  .fill.low  { background: #f97316; }
-.vlow .fill, .fill.vlow { background: #dc2626; }
+.fill.high { background: #16a34a; }
+.fill.mid  { background: #f59e0b; }
+.fill.low  { background: #f97316; }
+.fill.vlow { background: #dc2626; }
 
 .prob-value.high { color: #16a34a; }
 .prob-value.mid  { color: #d97706; }
@@ -419,6 +443,50 @@ footer strong { color: var(--indigo-dark); }
   </div>
 </header>
 
+<!-- Suggested SBR standards and topics for the Topic boxes -->
+<datalist id="standardList">
+  <option value="Conceptual Framework"></option>
+  <option value="Ethics and professional conduct"></option>
+  <option value="IFRS 1 First-time Adoption"></option>
+  <option value="IFRS 2 Share-based Payment"></option>
+  <option value="IFRS 3 Business Combinations"></option>
+  <option value="IFRS 5 Non-current Assets Held for Sale"></option>
+  <option value="IFRS 8 Operating Segments"></option>
+  <option value="IFRS 9 Financial Instruments"></option>
+  <option value="IFRS 10 Consolidated Financial Statements"></option>
+  <option value="IFRS 11 Joint Arrangements"></option>
+  <option value="IFRS 12 Disclosure of Interests in Other Entities"></option>
+  <option value="IFRS 13 Fair Value Measurement"></option>
+  <option value="IFRS 15 Revenue from Contracts with Customers"></option>
+  <option value="IFRS 16 Leases"></option>
+  <option value="IAS 1 Presentation of Financial Statements"></option>
+  <option value="IAS 2 Inventories"></option>
+  <option value="IAS 7 Statement of Cash Flows"></option>
+  <option value="IAS 8 Accounting Policies, Estimates and Errors"></option>
+  <option value="IAS 10 Events after the Reporting Period"></option>
+  <option value="IAS 12 Income Taxes"></option>
+  <option value="IAS 16 Property, Plant and Equipment"></option>
+  <option value="IAS 19 Employee Benefits"></option>
+  <option value="IAS 20 Government Grants"></option>
+  <option value="IAS 21 Foreign Exchange"></option>
+  <option value="IAS 23 Borrowing Costs"></option>
+  <option value="IAS 24 Related Party Disclosures"></option>
+  <option value="IAS 27 Separate Financial Statements"></option>
+  <option value="IAS 28 Associates and Joint Ventures"></option>
+  <option value="IAS 32 Financial Instruments: Presentation"></option>
+  <option value="IAS 33 Earnings per Share"></option>
+  <option value="IAS 34 Interim Financial Reporting"></option>
+  <option value="IAS 36 Impairment of Assets"></option>
+  <option value="IAS 37 Provisions and Contingencies"></option>
+  <option value="IAS 38 Intangible Assets"></option>
+  <option value="IAS 40 Investment Property"></option>
+  <option value="IAS 41 Agriculture"></option>
+  <option value="Sustainability reporting (IFRS S1 and S2)"></option>
+  <option value="Management commentary"></option>
+  <option value="Performance reporting"></option>
+  <option value="Current issues"></option>
+</datalist>
+
 <main>
 
 <section id="loginPanel" class="panel">
@@ -471,8 +539,8 @@ footer strong { color: var(--indigo-dark); }
         <label>Question title</label>
         <input id="qTitle" placeholder="Example: Chuckle Co – Group Accounts">
 
-        <label>Topic</label>
-        <input id="qTopic" placeholder="Example: Business combinations">
+        <label>Topic / Standard (choose from the list or type your own)</label>
+        <input id="qTopic" list="standardList" placeholder="Example: IFRS 3 Business Combinations">
 
         <label>Type</label>
         <select id="qCategory">
@@ -535,8 +603,8 @@ footer strong { color: var(--indigo-dark); }
         <label>Note title</label>
         <input id="nTitle" placeholder="Example: IFRS 3 – Quick revision">
 
-        <label>Topic</label>
-        <input id="nTopic" placeholder="Example: Business combinations">
+        <label>Topic / Standard (choose from the list or type your own)</label>
+        <input id="nTopic" list="standardList" placeholder="Example: IFRS 3 Business Combinations">
 
         <label>Note content</label>
         <textarea id="nContent" placeholder="Type or paste your note here..."></textarea>
@@ -656,29 +724,61 @@ footer strong { color: var(--indigo-dark); }
 
     <div id="tab-practice" class="panel blue hidden">
       <h2>Practice Questions</h2>
-      <p class="muted">Select a question and submit your answer.</p>
+      <p class="muted">Select a question and submit your answer. Your marks appear on each question.</p>
 
-      <label>Filter by topic</label>
-      <select id="practiceFilter">
-        <option value="">All topics</option>
-      </select>
+      <div class="filter-row">
+        <div>
+          <label>Standard / topic</label>
+          <select id="practiceFilter">
+            <option value="">All standards and topics</option>
+          </select>
+        </div>
+        <div>
+          <label>Status</label>
+          <select id="practiceStatus">
+            <option value="">All questions</option>
+            <option value="attempted">Attempted</option>
+            <option value="not-attempted">Not attempted</option>
+          </select>
+        </div>
+      </div>
 
       <div id="questions">Loading questions...</div>
+      <p id="practiceEmpty" class="muted hidden">No questions match your filters.</p>
     </div>
 
     <div id="tab-homework" class="panel orange hidden">
       <h2>Homework</h2>
       <p class="muted">Questions set by your teacher. Check the due dates.</p>
+
+      <div class="filter-row">
+        <div>
+          <label>Standard / topic</label>
+          <select id="homeworkFilter">
+            <option value="">All standards and topics</option>
+          </select>
+        </div>
+        <div>
+          <label>Status</label>
+          <select id="homeworkStatus">
+            <option value="">All homework</option>
+            <option value="attempted">Attempted</option>
+            <option value="not-attempted">Not attempted</option>
+          </select>
+        </div>
+      </div>
+
       <div id="homeworkList">Loading homework...</div>
+      <p id="homeworkEmpty" class="muted hidden">No homework matches your filters.</p>
     </div>
 
     <div id="tab-notes" class="panel green hidden">
       <h2>Notes</h2>
       <p class="muted">Revision notes from your teacher.</p>
 
-      <label>Filter by topic</label>
+      <label>Standard / topic</label>
       <select id="notesFilter">
-        <option value="">All topics</option>
+        <option value="">All standards and topics</option>
       </select>
 
       <div id="notesList">Loading notes...</div>
@@ -772,12 +872,12 @@ function fillTopicFilter(select, topics) {
 
   const all = document.createElement("option");
   all.value = "";
-  all.textContent = "All topics";
+  all.textContent = "All standards and topics";
   select.appendChild(all);
 
   Array.from(new Set(topics))
     .filter(t => t)
-    .sort((a, b) => a.localeCompare(b))
+    .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
     .forEach(topic => {
       const option = document.createElement("option");
       option.value = topic;
@@ -990,6 +1090,164 @@ async function loadPerformance() {
 
   box.appendChild(note);
 }
+
+// ==========================================
+// STUDENT: MARKS ON EACH QUESTION
+// ==========================================
+
+// question id -> list of this student's attempts, oldest first
+let attemptMap = new Map();
+
+// question id -> function that refreshes that question's result bar
+const cardUpdaters = new Map();
+
+let resultsLoaded = false;
+
+function percentOf(score, max) {
+  return Number(max) > 0
+    ? Math.round(Number(score) / Number(max) * 100)
+    : 0;
+}
+
+// Works out what to show for one question.
+function describeAttempts(list) {
+
+  if (!list || list.length === 0) {
+    return {
+      attempted: false,
+      cls: "none",
+      label: "Not attempted",
+      detail: ""
+    };
+  }
+
+  const marked = list.filter(
+    a => a.score !== null && a.score !== undefined
+  );
+
+  const attemptWord =
+    list.length + (list.length === 1 ? " attempt" : " attempts");
+
+  if (marked.length === 0) {
+    return {
+      attempted: true,
+      cls: "due",
+      label: "Awaiting marking",
+      detail: attemptWord
+    };
+  }
+
+  const latest = marked[marked.length - 1];
+
+  const best = marked.reduce((top, a) =>
+    percentOf(a.score, a.max_score) > percentOf(top.score, top.max_score)
+      ? a
+      : top
+  );
+
+  const latestPercent = percentOf(latest.score, latest.max_score);
+
+  return {
+    attempted: true,
+    cls: latestPercent >= PASS_MARK ? "good" : "weak",
+    label:
+      "Latest: " + Number(latest.score) + " / " +
+      Number(latest.max_score) + " (" + latestPercent + "%)",
+    detail:
+      "Best: " + Number(best.score) + " / " + Number(best.max_score) +
+      " (" + percentOf(best.score, best.max_score) + "%)  ·  " +
+      attemptWord
+  };
+}
+
+// Reads this student's attempts and refreshes every question card.
+async function loadAttemptResults() {
+
+  const { data, error } = await db.rpc("my_attempt_results");
+
+  attemptMap = new Map();
+
+  if (error) {
+
+    resultsLoaded = false;
+
+    console.error("Could not load marks:", error.message);
+
+  } else {
+
+    resultsLoaded = true;
+
+    (data || []).forEach(row => {
+
+      if (!attemptMap.has(row.question_id)) {
+        attemptMap.set(row.question_id, []);
+      }
+
+      attemptMap.get(row.question_id).push(row);
+
+    });
+
+  }
+
+  cardUpdaters.forEach(update => update());
+}
+
+// Hides or shows question cards to match the chosen filters.
+function applyQuestionFilters(listDiv, topicSelect, statusSelect, emptyNote) {
+
+  const topic = topicSelect.value;
+  const status = statusSelect.value;
+
+  const cards = listDiv.querySelectorAll(".question");
+
+  let visible = 0;
+
+  cards.forEach(card => {
+
+    const topicOk = !topic || card.dataset.topic === topic;
+    const statusOk = !status || card.dataset.status === status;
+
+    const show = topicOk && statusOk;
+
+    card.classList.toggle("hidden", !show);
+
+    if (show) visible++;
+
+  });
+
+  emptyNote.classList.toggle(
+    "hidden",
+    cards.length === 0 || visible > 0
+  );
+}
+
+function applyPracticeFilters() {
+  applyQuestionFilters(
+    questionsDiv,
+    document.getElementById("practiceFilter"),
+    document.getElementById("practiceStatus"),
+    document.getElementById("practiceEmpty")
+  );
+}
+
+function applyHomeworkFilters() {
+  applyQuestionFilters(
+    homeworkDiv,
+    document.getElementById("homeworkFilter"),
+    document.getElementById("homeworkStatus"),
+    document.getElementById("homeworkEmpty")
+  );
+}
+
+["practiceFilter", "practiceStatus"].forEach(id => {
+  document.getElementById(id)
+    .addEventListener("change", applyPracticeFilters);
+});
+
+["homeworkFilter", "homeworkStatus"].forEach(id => {
+  document.getElementById(id)
+    .addEventListener("change", applyHomeworkFilters);
+});
 
 // ==========================================
 // STUDENT TABS
@@ -1310,6 +1568,7 @@ async function loadDashboard(user) {
   showTab("home");
 
   await loadQuestions();
+  await loadAttemptResults();
   await loadNotes();
 }
 
@@ -2054,6 +2313,7 @@ function buildQuestionCard(q) {
     const card = document.createElement("div");
     card.className = "question";
     card.dataset.topic = q.topic || "";
+    card.dataset.status = "";
 
     const title = document.createElement("h3");
     title.textContent = q.title;
@@ -2064,6 +2324,45 @@ function buildQuestionCard(q) {
     details.textContent =
       q.topic + " | " + q.marks + " marks | " +
       (q.time_limit_minutes || "Not set") + " minutes";
+
+    // Shows the student's marks for this question.
+
+    const resultBar = document.createElement("div");
+    resultBar.className = "result-bar";
+
+    function updateResultBar() {
+
+      resultBar.replaceChildren();
+
+      if (!resultsLoaded) {
+
+        card.dataset.status = "";
+
+        return;
+      }
+
+      const info = describeAttempts(attemptMap.get(q.id));
+
+      card.dataset.status =
+        info.attempted ? "attempted" : "not-attempted";
+
+      const badge = document.createElement("span");
+      badge.className = "badge " + info.cls;
+      badge.textContent = info.label;
+
+      resultBar.appendChild(badge);
+
+      if (info.detail) {
+
+        const detail = document.createElement("span");
+        detail.className = "muted";
+        detail.textContent = info.detail;
+
+        resultBar.appendChild(detail);
+      }
+    }
+
+    cardUpdaters.set(q.id, updateResultBar);
 
     // Homework shows its due date.
 
@@ -2422,11 +2721,14 @@ function buildQuestionCard(q) {
 
         submit.disabled = false;
 
+        // Refresh the marks shown on the question cards.
+        loadAttemptResults();
+
       }
 
     });
 
-    card.append(title, details);
+    card.append(title, details, resultBar);
 
     if (dueBadge) card.appendChild(dueBadge);
 
@@ -2456,6 +2758,8 @@ async function loadQuestions() {
 
   questionsDiv.textContent = "Loading questions...";
   homeworkDiv.textContent = "Loading homework...";
+
+  cardUpdaters.clear();
 
   const { data, error } = await db
     .from("questions")
@@ -2501,7 +2805,7 @@ async function loadQuestions() {
   document.getElementById("homeHomeworkCount").textContent =
     homework.length;
 
-  // Practice list and topic filter
+  // Practice list and filters
 
   if (practice.length === 0) {
 
@@ -2521,7 +2825,11 @@ async function loadQuestions() {
     practice.map(q => q.topic)
   );
 
-  // Homework list
+  document.getElementById("practiceStatus").value = "";
+
+  document.getElementById("practiceEmpty").classList.add("hidden");
+
+  // Homework list and filters
 
   if (homework.length === 0) {
 
@@ -2536,26 +2844,16 @@ async function loadQuestions() {
 
   }
 
+  fillTopicFilter(
+    document.getElementById("homeworkFilter"),
+    homework.map(q => q.topic)
+  );
+
+  document.getElementById("homeworkStatus").value = "";
+
+  document.getElementById("homeworkEmpty").classList.add("hidden");
+
 }
-
-// Topic filter for practice questions. It only hides and shows
-// cards, so answers being typed are not lost.
-
-document.getElementById("practiceFilter")
-.addEventListener("change", () => {
-
-  const chosen = document.getElementById("practiceFilter").value;
-
-  questionsDiv.querySelectorAll(".question").forEach(card => {
-
-    card.classList.toggle(
-      "hidden",
-      chosen !== "" && card.dataset.topic !== chosen
-    );
-
-  });
-
-});
 
 // ==========================================
 // STUDENT: LOAD PUBLISHED NOTES
