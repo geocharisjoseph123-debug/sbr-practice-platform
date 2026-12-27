@@ -1426,7 +1426,7 @@
 
   async function markAttempt(attemptId) {
 
-    const { error } = await db.functions.invoke("sbr-exam-marking", {
+    const { error } = await db.functions.invoke("bright-processor", {
       body: { attempt_id: attemptId }
     });
 
