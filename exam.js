@@ -1120,7 +1120,12 @@
     tForm.append(el("label", "", labelText), input);
   }
 
-  tForm.appendChild(el("h3", "", "Create a Mock Exam"));
+  const formHeading = el("h3", "", "Create a Mock Exam");
+  tForm.appendChild(formHeading);
+
+  let editingId = null;      // exam being edited (null = new exam)
+  let editLocked = false;    // true when students have already attempted it
+  let removedIds = [];       // saved questions removed while editing
 
   const fTitle = el("input");
   fTitle.placeholder = "Example: SBR Mock Exam 1";
@@ -1199,11 +1204,21 @@
 
     remove.addEventListener("click", () => {
 
+      if (editLocked) {
+        tMessage.className = "error";
+        tMessage.textContent =
+          "Students have attempted this exam, so questions cannot be removed.";
+        tMessage.scrollIntoView({ block: "center" });
+        return;
+      }
+
       if (blocks.length === 1) {
         tMessage.className = "error";
         tMessage.textContent = "An exam needs at least one question.";
         return;
       }
+
+      if (block.id) removedIds.push(block.id);
 
       blocks.splice(blocks.indexOf(block), 1);
 
@@ -1263,12 +1278,21 @@
 
     const nowHidden = tForm.classList.toggle("hidden");
 
+    if (nowHidden && editingId) resetForm();
+
     tToggle.textContent = nowHidden ? "+ Create Mock Exam" : "Close form";
 
     if (!nowHidden && blocks.length === 0) addBlock();
   });
 
   function resetForm() {
+
+    editingId = null;
+    editLocked = false;
+    removedIds = [];
+    formHeading.textContent = "Create a Mock Exam";
+    saveButton.textContent = "Save Exam";
+    addBlockButton.classList.remove("hidden");
 
     fTitle.value = "";
     fInstr.value = "";
@@ -1333,6 +1357,7 @@
       }
 
       questionRows.push({
+        id: b.id,
         sort_order: i + 1,
         question_text: b.text.value.trim(),
         marks: marks,
@@ -1348,37 +1373,48 @@
 
     try {
 
-      const { data: exam, error: examError } = await db
-        .from("exams")
-        .insert({
-          title: title,
-          instructions: fInstr.value.trim() || null,
-          duration_minutes: duration,
-          opens_at: opens.toISOString(),
-          closes_at: closes.toISOString(),
-          max_violations: Number(fViol.value),
-          is_published: fPublish.checked
-        })
-        .select("id")
-        .single();
+      const details = {
+        title: title,
+        instructions: fInstr.value.trim() || null,
+        duration_minutes: duration,
+        opens_at: opens.toISOString(),
+        closes_at: closes.toISOString(),
+        max_violations: Number(fViol.value),
+        is_published: fPublish.checked
+      };
 
-      if (examError) throw examError;
+      if (editingId) {
 
-      const rows = questionRows.map(r => ({ ...r, exam_id: exam.id }));
+        await saveChanges(details, questionRows);
 
-      const { error: qError } = await db
-        .from("exam_questions")
-        .insert(rows);
+      } else {
 
-      if (qError) {
+        const { data: exam, error: examError } = await db
+          .from("exams")
+          .insert(details)
+          .select("id")
+          .single();
 
-        await db.from("exams").delete().eq("id", exam.id);
+        if (examError) throw examError;
 
-        throw qError;
+        const rows = questionRows.map(({ id, ...r }) => ({ ...r, exam_id: exam.id }));
+
+        const { error: qError } = await db
+          .from("exam_questions")
+          .insert(rows);
+
+        if (qError) {
+
+          await db.from("exams").delete().eq("id", exam.id);
+
+          throw qError;
+        }
       }
 
       tMessage.className = "success";
-      tMessage.textContent = "Mock exam saved successfully.";
+      tMessage.textContent = editingId
+        ? "Changes saved successfully."
+        : "Mock exam saved successfully.";
 
       resetForm();
 
@@ -1396,6 +1432,114 @@
       saveButton.disabled = false;
     }
   });
+
+  // ----- editing an existing exam -----
+
+  async function saveChanges(details, questionRows) {
+
+    // .select() shows whether the database really changed the row.
+    async function check(query) {
+      const { data, error } = await query.select("id");
+      if (error) throw error;
+      if (!data || data.length === 0) {
+        throw new Error("The database did not allow this change.");
+      }
+    }
+
+    await check(db.from("exams").update(details).eq("id", editingId));
+
+    for (let i = 0; i < questionRows.length; i++) {
+
+      const { id, ...row } = questionRows[i];
+
+      if (id) {
+        await check(db.from("exam_questions").update(row).eq("id", id));
+      } else {
+        const { data, error } = await db
+          .from("exam_questions")
+          .insert({ ...row, exam_id: editingId })
+          .select("id")
+          .single();
+        if (error) throw error;
+        blocks[i].id = data.id;   // so a second Save does not add it twice
+      }
+    }
+
+    for (const id of removedIds) {
+      await check(db.from("exam_questions").delete().eq("id", id));
+    }
+
+    removedIds = [];
+  }
+
+  // Turns a saved time into the format of a date-and-time box.
+  function toLocalInput(iso) {
+    const d = new Date(iso);
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) +
+      "T" + pad(d.getHours()) + ":" + pad(d.getMinutes());
+  }
+
+  async function editExam(examId) {
+
+    tMessage.className = "muted";
+    tMessage.textContent = "Opening exam...";
+
+    const { data: exam, error } = await db
+      .from("exams")
+      .select("*, exam_questions(*)")
+      .eq("id", examId)
+      .single();
+
+    const attempts = await db.rpc("teacher_exam_attempts", { p_exam_id: examId });
+
+    if (error || attempts.error) {
+      tMessage.className = "error";
+      tMessage.textContent =
+        "Could not open the exam: " + (error || attempts.error).message;
+      return;
+    }
+
+    resetForm();
+
+    editingId = examId;
+    editLocked = (attempts.data || []).length > 0;
+
+    fTitle.value = exam.title;
+    fInstr.value = exam.instructions || "";
+    fDuration.value = exam.duration_minutes;
+    fOpens.value = toLocalInput(exam.opens_at);
+    fCloses.value = toLocalInput(exam.closes_at);
+    fViol.value = String(exam.max_violations);
+    fPublish.checked = exam.is_published;
+
+    blocks.length = 0;
+    blocksBox.replaceChildren();
+
+    exam.exam_questions
+      .sort((a, b) => a.sort_order - b.sort_order)
+      .forEach(q => {
+        addBlock();
+        const b = blocks[blocks.length - 1];
+        b.id = q.id;
+        b.text.value = q.question_text;
+        b.marks.value = q.marks;
+        b.model.value = q.model_answer;
+        b.guide.value = q.marking_guide;
+      });
+
+    formHeading.textContent = "Edit Mock Exam";
+    saveButton.textContent = "Save Changes";
+    addBlockButton.classList.toggle("hidden", editLocked);
+
+    tForm.classList.remove("hidden");
+    tToggle.textContent = "Close form";
+
+    tMessage.textContent = editLocked
+      ? "Students have attempted this exam. You can edit the text, but not add or remove questions. Re-mark with AI if you change a question, marks or marking guide."
+      : "Make your changes, then click Save Changes.";
+
+    tMessage.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 
   // =====================================================
   // TEACHER: LIST, SUBMISSIONS, MARKING, RESULTS
@@ -1881,7 +2025,11 @@
         await loadTeacherExams();
       });
 
-      buttons.append(subsButton, toggle, remove);
+      const edit = el("button", "secondary", "Edit");
+
+      edit.addEventListener("click", () => editExam(e.id));
+
+      buttons.append(subsButton, edit, toggle, remove);
 
       card.append(buttons, subs);
 
