@@ -1377,6 +1377,10 @@ document.getElementById("toggleQuestionFormButton")
     "+ Add New Question"
   );
 
+  if (document.getElementById("questionFormBox").classList.contains("hidden")) {
+    resetQuestionForm();
+  }
+
 });
 
 document.getElementById("toggleNoteFormButton")
@@ -1387,6 +1391,10 @@ document.getElementById("toggleNoteFormButton")
     "toggleNoteFormButton",
     "+ Add New Note"
   );
+
+  if (document.getElementById("noteFormBox").classList.contains("hidden")) {
+    resetNoteForm();
+  }
 
 });
 
@@ -1692,11 +1700,136 @@ async function loadTeacherQuestions() {
       await loadTeacherQuestions();
     });
 
-    card.append(title, details, batchPicker("questions", q), toggle);
+    const edit = document.createElement("button");
+    edit.textContent = "Edit";
+    edit.style.marginRight = "8px";
+    edit.addEventListener("click", () => editQuestion(q.id));
+
+    card.append(title, details, batchPicker("questions", q), edit, toggle);
 
     list.appendChild(card);
 
   });
+}
+
+// ==========================================
+// TEACHER: EDIT QUESTIONS AND NOTES
+// ==========================================
+
+let editingQuestionId = null;
+let editingNoteId = null;
+
+// Stops with an error if the database did not really change the row.
+async function mustChange(query, what) {
+  const column = what === "solution" ? "question_id" : "id";
+  const { data, error } = await query.select(column);
+  if (error) throw error;
+  if (!data || data.length === 0) {
+    throw new Error("The database did not allow this change (" +
+      (what === "solution" ? "answer and marking guide" : "details") + ").");
+  }
+}
+
+function setValue(id, value) {
+  document.getElementById(id).value = value ?? "";
+}
+
+function resetQuestionForm() {
+  if (!editingQuestionId) return;
+  editingQuestionId = null;
+  ["qTitle", "qTopic", "qMarks", "qTime", "qText", "qModel", "qGuide",
+    "qDue", "qBatch"].forEach(id => setValue(id, ""));
+  setValue("qCategory", "practice");
+  document.getElementById("qDueWrap").classList.add("hidden");
+  document.getElementById("qPublish").checked = false;
+  document.querySelector("#questionFormBox h3").textContent =
+    "Add a New SBR Question";
+  document.getElementById("saveQuestionButton").textContent = "Save Question";
+}
+
+function resetNoteForm() {
+  if (!editingNoteId) return;
+  editingNoteId = null;
+  ["nTitle", "nTopic", "nContent", "nLink", "nBatch"]
+    .forEach(id => setValue(id, ""));
+  document.getElementById("nPublish").checked = false;
+  document.querySelector("#noteFormBox h3").textContent = "Add a Study Note";
+  document.getElementById("saveNoteButton").textContent = "Save Note";
+}
+
+function openForm(boxId, buttonId, heading, saveId) {
+  const box = document.getElementById(boxId);
+  box.classList.remove("hidden");
+  box.querySelector("h3").textContent = heading;
+  document.getElementById(buttonId).textContent = "Close form";
+  document.getElementById(saveId).textContent = "Save Changes";
+  box.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+async function editQuestion(id) {
+  const msg = document.getElementById("teacherMessage");
+  msg.className = "muted";
+  msg.textContent = "Opening question...";
+
+  const [question, solution] = await Promise.all([
+    db.from("questions").select("*").eq("id", id).single(),
+    db.from("question_solutions")
+      .select("model_answer, marking_guide")
+      .eq("question_id", id).maybeSingle()
+  ]);
+
+  const error = question.error || solution.error;
+  if (error || !solution.data) {
+    msg.className = "error";
+    msg.textContent = "Could not open: " +
+      (error ? error.message : "the model answer could not be read.");
+    return;
+  }
+
+  const q = question.data;
+  editingQuestionId = id;
+  setValue("qTitle", q.title);
+  setValue("qTopic", q.topic);
+  setValue("qCategory", q.category || "practice");
+  setValue("qDue", q.due_date);
+  setValue("qMarks", q.marks);
+  setValue("qTime", q.time_limit_minutes);
+  setValue("qText", q.question_text);
+  setValue("qModel", solution.data.model_answer);
+  setValue("qGuide", solution.data.marking_guide);
+  setValue("qBatch", q.batch);
+  document.getElementById("qPublish").checked = q.is_published;
+  document.getElementById("qDueWrap")
+    .classList.toggle("hidden", q.category !== "homework");
+
+  msg.textContent = "Make your changes, then click Save Changes.";
+  openForm("questionFormBox", "toggleQuestionFormButton",
+    "Edit Question", "saveQuestionButton");
+}
+
+async function editNote(id) {
+  const msg = document.getElementById("noteMessage");
+  const { data: n, error } =
+    await db.from("notes").select("*").eq("id", id).single();
+
+  if (error) {
+    msg.className = "error";
+    msg.textContent = "Could not open: " + error.message;
+    return;
+  }
+
+  editingNoteId = id;
+  setValue("nTitle", n.title);
+  setValue("nTopic", n.topic);
+  setValue("nContent", n.content);
+  setValue("nLink", n.link_url);
+  setValue("nBatch", n.batch);
+  document.getElementById("nPublish").checked = n.is_published;
+
+  msg.className = "muted";
+  msg.textContent = "Make your changes, then click Save Changes.";
+  openForm("noteFormBox", "toggleNoteFormButton",
+    "Edit Note", "saveNoteButton");
 }
 
 // ==========================================
@@ -1778,6 +1911,25 @@ document.getElementById("saveQuestionButton")
       );
     }
 
+    if (editingQuestionId) {
+
+      await mustChange(db.from("questions").update({
+        title, topic, marks,
+        time_limit_minutes: time,
+        question_text: questionText,
+        is_published: publish,
+        category: category,
+        due_date: dueDate,
+        batch: document.getElementById("qBatch").value || null
+      }).eq("id", editingQuestionId), "question_id_only");
+
+      await mustChange(db.from("question_solutions").update({
+        model_answer: model,
+        marking_guide: guide
+      }).eq("question_id", editingQuestionId), "solution");
+
+    } else {
+
     const { data: question, error: questionError } =
       await db
         .from("questions")
@@ -1816,10 +1968,14 @@ document.getElementById("saveQuestionButton")
       throw solutionError;
     }
 
+    }
+
     msg.className = "success";
 
     msg.textContent =
-      "Question and solution saved successfully.";
+      editingQuestionId
+        ? "Changes saved successfully."
+        : "Question and solution saved successfully.";
 
     [
       "qTitle",
@@ -1847,6 +2003,8 @@ document.getElementById("saveQuestionButton")
       "toggleQuestionFormButton",
       "+ Add New Question"
     );
+
+    resetQuestionForm();
 
     await loadTeacherQuestions();
 
@@ -1909,7 +2067,22 @@ document.getElementById("saveNoteButton")
 
   try {
 
-    const { error } = await db
+    let error = null;
+
+    if (editingNoteId) {
+
+      await mustChange(db.from("notes").update({
+        title,
+        topic,
+        content,
+        link_url: link || null,
+        is_published: publish,
+        batch: document.getElementById("nBatch").value || null
+      }).eq("id", editingNoteId), "note");
+
+    } else {
+
+      ({ error } = await db
       .from("notes")
       .insert({
         title,
@@ -1918,7 +2091,9 @@ document.getElementById("saveNoteButton")
         link_url: link || null,
         is_published: publish,
         batch: document.getElementById("nBatch").value || null
-      });
+      }));
+
+    }
 
     if (error) throw error;
 
@@ -1938,6 +2113,8 @@ document.getElementById("saveNoteButton")
       "toggleNoteFormButton",
       "+ Add New Note"
     );
+
+    resetNoteForm();
 
     await loadTeacherNotes();
 
@@ -2045,7 +2222,12 @@ async function loadTeacherNotes() {
       await loadTeacherNotes();
     });
 
-    card.append(title, details, batchPicker("notes", n), toggle, remove);
+    const edit = document.createElement("button");
+    edit.textContent = "Edit";
+    edit.style.marginRight = "8px";
+    edit.addEventListener("click", () => editNote(n.id));
+
+    card.append(title, details, batchPicker("notes", n), edit, toggle, remove);
 
     list.appendChild(card);
 
