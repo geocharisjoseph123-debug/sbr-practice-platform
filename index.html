@@ -570,6 +570,13 @@ footer strong { color: var(--indigo-dark); }
         <label>Marking guide</label>
         <textarea id="qGuide" placeholder="Enter the marking points and allocation..."></textarea>
 
+        <label>Which batch?</label>
+        <select id="qBatch">
+          <option value="">Both batches</option>
+          <option>Kannur</option>
+          <option>Calicut</option>
+        </select>
+
         <label>
           <input id="qPublish" type="checkbox">
           Publish this question immediately
@@ -611,6 +618,13 @@ footer strong { color: var(--indigo-dark); }
 
         <label>Link (optional) – Google Drive, YouTube or any web link</label>
         <input id="nLink" type="url" placeholder="https://...">
+
+        <label>Which batch?</label>
+        <select id="nBatch">
+          <option value="">Both batches</option>
+          <option>Kannur</option>
+          <option>Calicut</option>
+        </select>
 
         <label>
           <input id="nPublish" type="checkbox">
@@ -902,6 +916,35 @@ function closeForm(boxId, buttonId, openLabel) {
   document.getElementById(boxId).classList.add("hidden");
 
   document.getElementById(buttonId).textContent = openLabel;
+}
+
+// Teacher: choose which batch sees a question or note.
+function batchPicker(table, item) {
+  const wrap = document.createElement("div");
+  const label = document.createElement("label");
+  label.textContent = "Which batch?";
+  const select = document.createElement("select");
+  [["", "Both batches"], ["Kannur", "Kannur"], ["Calicut", "Calicut"]]
+    .forEach(([value, text]) => select.add(new Option(text, value)));
+  select.value = item.batch || "";
+  const msg = document.createElement("p");
+  msg.className = "muted";
+
+  select.addEventListener("change", async () => {
+    select.disabled = true;
+    const { data, error } = await db.from(table)
+      .update({ batch: select.value || null })
+      .eq("id", item.id)
+      .select("id");
+    select.disabled = false;
+    const ok = !error && data && data.length > 0;
+    msg.className = ok ? "success" : "error";
+    msg.textContent = ok ? "Saved."
+      : "Could not save: " + (error ? error.message : "not allowed");
+  });
+
+  wrap.append(label, select, msg);
+  return wrap;
 }
 
 // ==========================================
@@ -1584,7 +1627,7 @@ async function loadTeacherQuestions() {
 
   const { data, error } = await db
     .from("questions")
-    .select("id, title, topic, marks, is_published, category, due_date")
+    .select("id, title, topic, marks, is_published, category, due_date, batch")
     .order("created_at", { ascending: false });
 
   if (error) {
@@ -1649,7 +1692,7 @@ async function loadTeacherQuestions() {
       await loadTeacherQuestions();
     });
 
-    card.append(title, details, toggle);
+    card.append(title, details, batchPicker("questions", q), toggle);
 
     list.appendChild(card);
 
@@ -1747,7 +1790,8 @@ document.getElementById("saveQuestionButton")
           is_published: publish,
           category: category,
           due_date: dueDate,
-          created_by: user.id
+          created_by: user.id,
+          batch: document.getElementById("qBatch").value || null
         })
         .select("id")
         .single();
@@ -1793,6 +1837,7 @@ document.getElementById("saveQuestionButton")
     });
 
     document.getElementById("qPublish").checked = false;
+    document.getElementById("qBatch").value = "";
 
     document.getElementById("qCategory").value = "practice";
     document.getElementById("qDueWrap").classList.add("hidden");
@@ -1871,7 +1916,8 @@ document.getElementById("saveNoteButton")
         topic,
         content,
         link_url: link || null,
-        is_published: publish
+        is_published: publish,
+        batch: document.getElementById("nBatch").value || null
       });
 
     if (error) throw error;
@@ -1885,6 +1931,7 @@ document.getElementById("saveNoteButton")
     });
 
     document.getElementById("nPublish").checked = false;
+    document.getElementById("nBatch").value = "";
 
     closeForm(
       "noteFormBox",
@@ -1920,7 +1967,7 @@ async function loadTeacherNotes() {
 
   const { data, error } = await db
     .from("notes")
-    .select("id, title, topic, is_published")
+    .select("id, title, topic, is_published, batch")
     .order("created_at", { ascending: false });
 
   if (error) {
@@ -1998,7 +2045,7 @@ async function loadTeacherNotes() {
       await loadTeacherNotes();
     });
 
-    card.append(title, details, toggle, remove);
+    card.append(title, details, batchPicker("notes", n), toggle, remove);
 
     list.appendChild(card);
 
