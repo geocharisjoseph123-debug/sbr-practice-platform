@@ -98,7 +98,7 @@
       comment.value = mine.data.comment;
       status.className = "muted";
       status.textContent = mine.data.approved
-        ? "Your review is visible to all. Changing it needs approval again."
+        ? "Your review will be visible to everyone, but your name will remain anonymous."
         : "Your review is waiting for approval.";
     }
 
