@@ -81,7 +81,7 @@
     }
     status.className = "success";
     status.textContent =
-      "Thank you! Your review will be visible after your teacher approves it.";
+      "Thank you!";
   });
 
   async function loadHome() {
